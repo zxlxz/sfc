@@ -112,55 +112,54 @@ auto BufWriter::buffer() const -> Slice<const u8> {
 }
 
 auto BufWriter::spare_capacity_mut() -> Slice<u8> {
-  return _buf[{_end, $}];
+  return _buf[{_end, _buf._len}];
 }
 
 auto BufWriter::write(Slice<const u8> buf) -> Result<usize> {
-  const auto buf_len = buf.len();
+  if (buf.is_empty()) {
+    return usize{0};
+  }
 
-  if (buf_len > _buf.len() - _end) {
+  // 1. if not enough spare capacity, try to flush
+  if (auto spare_buf = this->spare_capacity_mut(); buf.len() > spare_buf.len()) {
     if (_end != 0) {
-      _TRY(this->flush());
-    }
-
-    if (buf_len > _buf.len()) {
-      return _inn.write(buf);
+      _TRY(this->flush());  // after flush, expect `_end == 0`
     }
   }
 
-  const auto dst_ptr = _buf._ptr + _end;
-  ptr::copy_nonoverlapping(buf._ptr, dst_ptr, buf_len);
-  _end += buf_len;
-  return buf_len;
+  // 2. fast path: the buffer has enough spare capacity to write the data
+  if (auto spare_buf = this->spare_capacity_mut(); buf.len() <= spare_buf.len()) {
+    const auto nwrite = spare_buf.write(buf).unwrap();
+    _end += nwrite;
+    return {nwrite};
+  }
+
+  if (_end != 0) {
+    panic::panic_fmt({"BufWriter::write: expected buffer to be empty after flush"});
+  }
+
+  // 4. slow path: write directly to the underlying writer
+  return _inn.write(buf);
 }
 
 auto BufWriter::flush() -> Result<> {
-  struct Adaptor {
-    BufWriter& _self;
-    Slice<const u8> _remain = {};
+  // call inn.flush() if the buffer is empty
+  if (_end == 0) {
+    return _inn.flush();
+  }
 
-   public:
-    ~Adaptor() {
-      ptr::copy(_remain._ptr, _self._buf._ptr, _remain.len());
-      _self._end = _remain.len();
+  while (_end != 0) {
+    const auto nwrite = _TRY(_inn.write(_buf[{0, _end}]));
+    if (nwrite == 0 || nwrite > _end) {
+      return io::Error::UnexpectedEof;
     }
 
-   public:
-    auto flush() -> Result<> {
-      while (!_remain.is_empty()) {
-        const auto nwrite = _TRY(_self._inn.write(_remain));
-        if (nwrite == 0) {
-          return io::Error::UnexpectedEof;
-        }
-        _remain = _remain[{nwrite, $}];
-      }
-      return Ok{};
-    }
-  };
+    // shift the remaining data to the beginning of the buffer
+    ptr::copy(_buf._ptr + nwrite, _buf._ptr, _end - nwrite);
+    _end -= nwrite;
+  }
 
-  auto adaptor = Adaptor{*this, _buf[{0, _end}]};
-  _TRY(adaptor.flush());
-  return _inn.flush();
+  return Ok{};
 }
 
 }  // namespace sfc::io

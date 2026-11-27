@@ -42,6 +42,8 @@ inline void drop(T& x) {
 
 template <class T>
 inline void swap(T& x, T& y) noexcept {
+  if (&x == &y) return;
+
   if constexpr (requires { x.swap(y); }) {
     x.swap(y);
   } else {

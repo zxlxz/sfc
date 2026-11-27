@@ -61,24 +61,24 @@ auto is_console(RawFd fd) -> bool {
   return ::GetConsoleMode(fd, &mode);
 }
 
-auto std_file(DWORD id) -> File {
+auto StdFile(DWORD id) -> File {
   const auto handle = ::GetStdHandle(id);
   if (handle == nullptr || handle == INVALID_HANDLE_VALUE) {
-    return File{kInvalidFd};
+    return File{};
   }
   return File{handle};
 }
 
 auto Stdin() -> File {
-  return std_file(STD_INPUT_HANDLE);
+  return StdFile(STD_INPUT_HANDLE);
 }
 
 auto Stdout() -> File {
-  return std_file(STD_OUTPUT_HANDLE);
+  return StdFile(STD_OUTPUT_HANDLE);
 }
 
 auto Stderr() -> File {
-  return std_file(STD_ERROR_HANDLE);
+  return StdFile(STD_ERROR_HANDLE);
 }
 
 auto os_error() -> u32 {

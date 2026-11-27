@@ -8,10 +8,17 @@ struct File {
   RawFd _fd = kInvalidFd;
 
  public:
-  explicit File(RawFd fd = kInvalidFd) noexcept;
-  ~File() noexcept;
-  File(File&& other) noexcept;
-  File& operator=(File&& other) noexcept;
+  explicit File(RawFd fd = kInvalidFd) noexcept : _fd{fd} {}
+  ~File() noexcept = default;
+
+  File(File&& other) noexcept : _fd{other._fd} {
+    other._fd = kInvalidFd;
+  }
+
+  auto operator=(File&& other) noexcept -> File& {
+    mem::swap(_fd, other._fd);
+    return *this;
+  }
 
  public:
   auto close() noexcept -> io::Result<>;

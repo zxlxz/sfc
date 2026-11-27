@@ -50,6 +50,9 @@ struct BufWriter : IWrite {
 
  public:
   auto write(Slice<const u8> buf) -> Result<usize>;
+
+  /// @brief flush the buf data into inner writer
+  /// @note if the buffer is empty, call inn.flush().
   auto flush() -> Result<>;
 };
 

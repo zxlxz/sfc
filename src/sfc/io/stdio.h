@@ -7,6 +7,7 @@ namespace sfc::io {
 
 class Stdout {
   class Inn;
+  auto inn() -> Inn&;
 
  public:
   class LockGuard;
@@ -19,6 +20,7 @@ class Stdout {
 
 class Stderr {
   class Inn;
+  auto inn() -> Inn&;
 
  public:
   class LockGuard;

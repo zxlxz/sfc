@@ -40,16 +40,6 @@ class Stdout::Inn {
   sync::ReentrantLock _mtx{};
 
  public:
-  Inn() {}
-
-  ~Inn() {}
-
-  static auto instance() -> Inn& {
-    static auto res = Inn{};
-    return res;
-  }
-
- public:
   auto lock() noexcept -> sync::ReentrantLock::Guard {
     return _mtx.lock();
   }
@@ -85,12 +75,6 @@ class Stderr::Inn {
   sync::ReentrantLock _mtx{};
 
  public:
-  static auto instance() -> Inn& {
-    static auto res = Inn{};
-    return res;
-  }
-
- public:
   auto lock() noexcept -> sync::ReentrantLock::Guard {
     return _mtx.lock();
   }
@@ -116,14 +100,18 @@ class Stderr::Inn {
   }
 };
 
-auto Stdout::is_terminal() -> bool {
-  return RawStdout::is_terminal();
+auto Stdout::inn() -> Inn& {
+  static auto res = Inn{};
+  return res;
 }
 
 auto Stdout::lock() -> LockGuard {
-  auto& inn = Inn::instance();
-  auto guard = inn.lock();
-  return LockGuard{inn, mem::move(guard)};
+  auto guard = this->inn().lock();
+  return LockGuard{this->inn(), mem::move(guard)};
+}
+
+auto Stdout::is_terminal() -> bool {
+  return this->inn().is_terminal();
 }
 
 void Stdout::flush() {
@@ -134,14 +122,18 @@ void Stdout::write_str(Str s) {
   return this->lock().write_str(s);
 }
 
+auto Stderr::inn() -> Inn& {
+  static auto res = Inn{};
+  return res;
+}
+
 auto Stderr::is_terminal() -> bool {
-  return RawStderr::is_terminal();
+  return this->inn().is_terminal();
 }
 
 auto Stderr::lock() -> LockGuard {
-  auto& inn = Inn::instance();
-  auto lock = inn.lock();
-  return LockGuard{inn, mem::move(lock)};
+  auto lock = this->inn().lock();
+  return LockGuard{this->inn(), mem::move(lock)};
 }
 
 void Stderr::write_str(Str s) {
