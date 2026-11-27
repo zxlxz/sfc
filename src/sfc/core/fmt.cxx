@@ -5,25 +5,6 @@ namespace sfc::fmt::test {
 
 using string::format;
 
-SFC_TEST(buf) {
-  char raw_buf[10];
-  auto buf = fmt::Buf{raw_buf};
-
-  sfc::assert_eq(buf.as_str(), "");
-
-  // write str
-  buf.write_str("what");
-  sfc::assert_eq(buf.as_str(), "what");
-
-  // write str (overflow)
-  buf.write_str(" overflow");
-  sfc::assert_eq(buf.as_str(), "what overf");
-
-  // truncate
-  buf.truncate(3);
-  sfc::assert_eq(buf.as_str(), "wha");
-}
-
 SFC_TEST(str) {
   sfc::assert_eq(format("[{:5}]", "x"), "[x    ]");
   sfc::assert_eq(format("[{:<5}]", "x"), "[x    ]");

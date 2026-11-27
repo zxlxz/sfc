@@ -7,21 +7,17 @@ namespace sfc::log {
 
 enum class Level { Trace, Debug, Info, Warn, Error, Fatal };
 
-struct Record {
-  time::SystemTime _time;
-  Level _level;
-  Str _message;
-};
-
 class Sink {
+  static constexpr usize kMaxLen = 1024;
+
   struct VTbl {
-    void (*push)(void*, const Record& record);
+    void (*write_str)(void*, Str);
     void (*flush)(void*);
   };
 
   template <class X>
   static constexpr auto sVTBL = VTbl{
-      .push = [](void* x, const Record& record) { return ((X*)x)->push(record); },
+      .write_str = [](void* x, Str s) { return ((X*)x)->write_str(s); },
       .flush = [](void* x) { return ((X*)x)->flush(); },
   };
 
@@ -33,7 +29,8 @@ class Sink {
   explicit Sink(X& x) : _self{&x}, _vtbl{sVTBL<X>} {}
 
  public:
-  void push(const Record& record);
+  void push_str(Level level, Str message);
+  void push_fmt(Level level, const fmt::Args& args);
   void flush();
 };
 

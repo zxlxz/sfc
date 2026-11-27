@@ -30,17 +30,6 @@ class Write {
   void write_str(Str s);
 };
 
-struct Buf {
-  Slice<char> _buf;
-  usize _len = 0;
-
- public:
-  auto as_str() const -> Str;
-
-  void truncate(usize new_len);
-  void write_str(Str s) noexcept;
-};
-
 struct Debug {
   static void fmt(bool val, Formatter& f);
   static void fmt(char val, Formatter& f);

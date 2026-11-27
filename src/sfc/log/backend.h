@@ -7,7 +7,7 @@ namespace sfc::log {
 
 class ConsoleBackend {
  public:
-  void push(const Record& record);
+  void write_str(Str message);
   void flush();
 };
 
@@ -22,7 +22,7 @@ class FileBackend {
   FileBackend& operator=(FileBackend&&) noexcept = default;
 
  public:
-  void push(const Record& record);
+  void write_str(Str message);
   void flush();
 };
 
@@ -32,7 +32,7 @@ class GlobalBackend {
  public:
   void set_file(fs::File file) noexcept;
 
-  void push(const Record& record);
+  void write_str(Str message);
   void flush();
 };
 

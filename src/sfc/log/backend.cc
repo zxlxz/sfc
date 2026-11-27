@@ -4,62 +4,8 @@
 
 namespace sfc::log {
 
-namespace {
-
-auto level_str(Level level) -> Str {
-  switch (level) {
-    case Level::Trace: return "[TRACE]";
-    case Level::Debug: return "[DEBUG]";
-    case Level::Info:  return "[INFO] ";
-    case Level::Warn:  return "[WARN] ";
-    case Level::Error: return "[ERROR]";
-    case Level::Fatal: return "[FATAL]";
-  }
-  return "[INFO] ";
-}
-
-auto time_str(time::SystemTime time) -> Str {
-  static thread_local char raw_buf[32];
-
-  static thread_local auto buf = fmt::Buf{raw_buf};
-  static thread_local auto prev_sec = u64{0};
-
-  const auto secs = time.as_secs();
-  const auto millis = time.subsec_millis();
-
-  // write seconds, only when the seconds changed
-  if (secs != prev_sec) {
-    prev_sec = secs;
-    buf.truncate(0);
-
-    const auto t = time::DateTime::from_local(time);
-    fmt::write(buf, "{04}-{02}-{02} {02}:{02}:{02}.000", t.year, t.month, t.day, t.hour, t.minute, t.second);
-  }
-
-  if (millis != 0 && buf._len > 3) {
-    // drop the ".000" suffix (3 chars), then append the real millis
-    buf.truncate(buf._len - 3);
-    fmt::write(buf, "{03}", millis);
-  }
-
-  return buf.as_str();
-}
-
-auto write_record(Slice<char> buf, const Record& record) -> Str {
-  const auto time_str = log::time_str(record._time);
-  const auto level_str = log::level_str(record._level);
-
-  auto out = fmt::Buf{buf};
-  fmt::write(out, "{} {} {}\n", time_str, level_str, record._message);
-  return out.as_str();
-}
-
-}  // namespace
-
-void ConsoleBackend::push(const Record& record) {
-  char buf[1024];
-  auto msg = write_record(buf, record);
-  io::Stdout().write_str(msg);
+void ConsoleBackend::write_str(Str str) {
+  io::Stdout().write_str(str);
 }
 
 void ConsoleBackend::flush() {}
@@ -68,10 +14,8 @@ FileBackend::FileBackend(fs::File file) : _file{mem::move(file)} {}
 
 FileBackend::~FileBackend() = default;
 
-void FileBackend::push(const Record& record) {
-  char buf[1024];
-  auto msg = write_record(buf, record);
-  (void)_file.write_str(msg);
+void FileBackend::write_str(Str s) {
+  (void)_file.write_str(s);
 }
 
 void FileBackend::flush() {
@@ -82,16 +26,13 @@ void GlobalBackend::set_file(fs::File file) noexcept {
   _file = mem::move(file);
 }
 
-void GlobalBackend::push(const Record& record) {
-  char buf[1024];
-  auto msg = write_record(buf, record);
-
+void GlobalBackend::write_str(Str s) {
   if (!_file) {
-    io::Stdout().write_str(msg);
+    io::Stdout().write_str(s);
     return;
   }
 
-  (void)_file->write_str(msg);
+  (void)_file->write_str(s);
 }
 
 void GlobalBackend::flush() {
