@@ -11,9 +11,9 @@ class CondAttr {
 
  public:
 #ifdef __APPLE__
-  static constexpr auto kClockId= CLOCK_REALTIME;
+  static constexpr auto kClockId = CLOCK_REALTIME;
 #else
-  static constexpr auto kClockId= CLOCK_MONOTONIC;
+  static constexpr auto kClockId = CLOCK_MONOTONIC;
 #endif
 
  public:
@@ -42,19 +42,25 @@ Mutex::~Mutex() {
 }
 
 void Mutex::lock() {
-  const auto err = ::pthread_mutex_lock(&_raw);
-  sfc::assert_(err == 0, "sync::Mutex::lock: failed, err={}", err);
+  if (auto err = ::pthread_mutex_lock(&_raw); err != 0) {
+    panic::panic_fmt({"sync::Mutex::lock: failed, err={}", err});
+  }
 }
 
 void Mutex::unlock() {
-  const auto err = ::pthread_mutex_unlock(&_raw);
-  sfc::assert_(err == 0, "sync::Mutex::unlock: failed, err={}", err);
+  if (auto err = ::pthread_mutex_unlock(&_raw); err != 0) {
+    panic::panic_fmt({"sync::Mutex::unlock: failed, err={}", err});
+  }
 }
 
 auto Mutex::try_lock() -> bool {
-  const auto err = ::pthread_mutex_trylock(&_raw);
-  sfc::assert_(err == 0 || err == EBUSY, "sync::Mutex::try_lock: failed, err={}", err);
-  return err == 0;
+  if (auto err = ::pthread_mutex_trylock(&_raw); err != 0) {
+    if (err != EBUSY) {
+      panic::panic_fmt({"sync::Mutex::try_lock: failed, err={}", err});
+    }
+    return false;
+  }
+  return true;
 }
 
 Condvar::Condvar() {
@@ -67,24 +73,27 @@ Condvar::~Condvar() {
 }
 
 void Condvar::notify_one() {
-  const auto err = ::pthread_cond_signal(&_raw);
-  sfc::assert_(err == 0, "sync::Condvar::notify_one: failed, err={}", err);
+  if (auto err = ::pthread_cond_signal(&_raw); err != 0) {
+    panic::panic_fmt({"sync::Condvar::notify_one: failed, err={}", err});
+  }
 }
 
 void Condvar::notify_all() {
-  const auto err = ::pthread_cond_broadcast(&_raw);
-  sfc::assert_(err == 0, "sync::Condvar::notify_all: failed, err={}", err);
+  if (auto err = ::pthread_cond_broadcast(&_raw); err != 0) {
+    panic::panic_fmt({"sync::Condvar::notify_all: failed, err={}", err});
+  }
 }
 
 void Condvar::wait(Mutex& mtx) {
-  const auto err = ::pthread_cond_wait(&_raw, &mtx._raw);
-  sfc::assert_(err == 0, "sync::Condvar::wait: failed, err={}", err);
+  if (auto err = ::pthread_cond_wait(&_raw, &mtx._raw); err != 0) {
+    panic::panic_fmt({"sync::Condvar::wait: failed, err={}", err});
+  }
 }
 
 auto Condvar::wait_timeout(Mutex& mtx, time::Duration dur) -> bool {
   struct timespec sys_time{};
   if (::clock_gettime(CondAttr::kClockId, &sys_time) == -1) {
-    sfc::assert_(false, "sync::Condvar::wait_timeout: clock_gettime failed, err={}", errno);
+    panic::panic_fmt({"sync::Condvar::wait_timeout: clock_gettime failed, err={}", errno});
   }
 
   sys_time.tv_sec += dur.as_secs();
@@ -94,9 +103,14 @@ auto Condvar::wait_timeout(Mutex& mtx, time::Duration dur) -> bool {
     sys_time.tv_nsec -= long(time::NANOS_PER_SEC);
   }
 
-  const auto err = ::pthread_cond_timedwait(&_raw, &mtx._raw, &sys_time);
-  sfc::assert_(err == 0 || err == ETIMEDOUT, "sync::Condvar::wait_timeout: failed, err={}", err);
-  return err == 0;
+  if (auto err = ::pthread_cond_timedwait(&_raw, &mtx._raw, &sys_time); err != 0) {
+    if (err != ETIMEDOUT) {
+      panic::panic_fmt({"sync::Condvar::wait_timeout: failed, err={}", err});
+    }
+    return false;
+  }
+
+  return true;
 }
 
 }  // namespace sfc::sys::posix

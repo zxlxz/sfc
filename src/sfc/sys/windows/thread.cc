@@ -36,7 +36,10 @@ void Thread::join() {
 
   const auto ret = ::WaitForSingleObject(_handle, INFINITE);
   ::CloseHandle(_handle);
-  sfc::assert_(ret == WAIT_OBJECT_0, "Thread::join: WaitForSingleObject failed, err={}", ::GetLastError());
+  if (ret != WAIT_OBJECT_0) {
+    const auto os_errno = ::GetLastError();
+    panic::panic_fmt({"Thread::join: WaitForSingleObject failed, err={}", os_errno});
+  }
 }
 
 void Thread::detach() {

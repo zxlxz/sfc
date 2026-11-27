@@ -20,16 +20,10 @@ struct SourceLoc {
   void fmt(fmt::Formatter& f) const;
 };
 
-struct PanicInfo {
-  fmt::Args _args;
-  SourceLoc _loc;
-};
-
-[[noreturn]] void panic_imp(PanicInfo info);
-
-[[noreturn]] void panic_fmt(SourceLoc loc, fmt::Fmts fmts, const auto&... args) {
-  const auto info = PanicInfo{{fmts, args...}, loc};
-  panic::panic_imp(info);
-}
+[[noreturn]] void panic_fmt(const fmt::Args& args, const SourceLoc& loc = SourceLoc::current());
 
 }  // namespace sfc::panic
+
+namespace sfc {
+using panic::panic_fmt;
+}

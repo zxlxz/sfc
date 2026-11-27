@@ -50,7 +50,7 @@ class Logger {
 
   void flush();
   void write_str(Level level, Str message);
-  void write_fmt(Level level, fmt::Args args);
+  void write_fmt(Level level, const fmt::Args& args);
 };
 
 auto global() -> Logger&;

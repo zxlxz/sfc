@@ -6,57 +6,57 @@ namespace sfc::test {
 
 using panic::SourceLoc;
 
-struct AssertCondition {
+struct AssertCond {
   bool _val;
   SourceLoc _loc;
 
  public:
-  constexpr AssertCondition(bool val, SourceLoc loc = SourceLoc::current()) : _val{val}, _loc{loc} {}
+  AssertCond(bool val, SourceLoc loc = SourceLoc::current()) : _val{val}, _loc{loc} {}
 };
 
-void assert_(AssertCondition cond, const fmt::Fmts& fmts, const auto&... args) {
+inline void assert_(AssertCond cond, const fmt::Fmts& fmts, const auto& ...args) {
   if (cond._val) return;
-  panic::panic_fmt(cond._loc, fmts, args...);
+  panic::panic_fmt(fmt::Args{fmts, args...}, cond._loc);
 }
 
 void assert_eq(const auto& a, const auto& b, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{a == b, loc};
-  test::assert_(cond, "assert failed: `left == right`\n  left: {},\n right: {}", a, b);
+  if (a == b) return;
+  panic::panic_fmt({"assert failed: `left == right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 void assert_ne(const auto& a, const auto& b, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{a != b, loc};
-  test::assert_(cond, "assert failed: `left != right`\n  left: {},\n right: {}", a, b);
+  if (a != b) return;
+  panic::panic_fmt({"assert failed: `left != right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 void assert_lt(const auto& a, const auto& b, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{a < b, loc};
-  test::assert_(cond, "assert failed: `left < right`\n  left: {},\n right: {}", a, b);
+  if (a < b) return;
+  panic::panic_fmt({"assert failed: `left < right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 void assert_le(const auto& a, const auto& b, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{a <= b, loc};
-  test::assert_(cond, "assert failed: `left <= right`\n  left: {},\n right: {}", a, b);
+  if (a <= b) return;
+  panic::panic_fmt({"assert failed: `left <= right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 void assert_gt(const auto& a, const auto& b, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{a > b, loc};
-  test::assert_(cond, "assert failed: `left > right`\n  left: {},\n right: {}", a, b);
+  if (a > b) return;
+  panic::panic_fmt({"assert failed: `left > right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 void assert_ge(const auto& a, const auto& b, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{a >= b, loc};
-  test::assert_(cond, "assert failed: `left >= right`\n  left: {},\n right: {}", a, b);
+  if (a >= b) return;
+  panic::panic_fmt({"assert failed: `left >= right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 inline void assert_flt_eq(f64 a, f64 b, f64 eps = 1e-12, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{__builtin_fabs(a - b) < eps, loc};
-  test::assert_(cond, "assert failed: `left == right`\n  left: {},\n right: {}", a, b);
+  if (__builtin_fabs(a - b) < eps) return;
+  panic::panic_fmt({"assert failed: `left == right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 inline void assert_flt_ne(f64 a, f64 b, f64 eps = 1e-12, SourceLoc loc = SourceLoc::current()) {
-  const auto cond = AssertCondition{!(__builtin_fabs(a - b) < eps), loc};
-  test::assert_(cond, "assert failed: `left != right`\n  left: {},\n right: {}", a, b);
+  if (!(__builtin_fabs(a - b) < eps)) return;
+  panic::panic_fmt({"assert failed: `left != right`\n  left: {},\n right: {}", a, b}, loc);
 }
 
 }  // namespace sfc::test

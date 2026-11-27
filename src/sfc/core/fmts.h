@@ -146,13 +146,15 @@ struct Fmts {
 struct Args {
   static constexpr auto kMaxLen = 16U;
 
-  Fmts _fmts;
+  const Fmts& _fmts;
   const void* _args[kMaxLen] = {};
   void (*_fmt)(const Args& self, Formatter& f);
 
  public:
   Args(const Fmts& fmts, const auto&... args);
+  Args(const Args&) = delete;
 
+ public:
   void fmt(Formatter& f) const {
     _fmt(*this, f);
   }

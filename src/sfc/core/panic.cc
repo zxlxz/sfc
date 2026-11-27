@@ -5,11 +5,13 @@
 
 namespace sfc::panic {
 
+class PanicError {};
+
 void SourceLoc::fmt(fmt::Formatter& f) const {
   f.write_fmt("{}:{}", Str::from_cstr(file), line);
 }
 
-void panic_imp(PanicInfo info) {
+void panic_fmt(const fmt::Args& args, const SourceLoc& loc) {
   constexpr usize kBufSize = 4096;
 
   struct Buf {
@@ -26,7 +28,7 @@ void panic_imp(PanicInfo info) {
 
   auto buf = Buf{};
   auto fmter = fmt::Formatter{buf};
-  fmter.write_fmt("thread panicked at {}\n{}\n", info._loc, info._args);
+  fmter.write_fmt("thread panicked at {}\n{}\n", loc, args);
 
   auto bt = sys::Backtrace::capture();
   for (auto idx : Range{bt.len()}) {
@@ -37,7 +39,7 @@ void panic_imp(PanicInfo info) {
   auto sys_out = sys::Stderr();
   (void)sys_out.write({buf._buf, buf._len});
 
-  throw info;
+  throw PanicError{};
 }
 
 }  // namespace sfc::panic

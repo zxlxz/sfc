@@ -27,8 +27,9 @@ void Thread::join() {
   }
 
   // just join, don't change thrd, the caller should handle it
-  const auto err = ::pthread_join(_handle, nullptr);
-  sfc::assert_(err == 0, "Thread::join: pthread_join failed, err={}", err);
+  if (auto err = ::pthread_join(_handle, nullptr); err != 0) {
+    panic::panic_fmt({"Thread::join: pthread_join failed, err={}", err});
+  }
 }
 
 void Thread::detach() {
@@ -37,8 +38,9 @@ void Thread::detach() {
   }
 
   // just detach, don't change thrd, the caller should handle it
-  const auto err = ::pthread_detach(_handle);
-  sfc::assert_(err == 0, "Thread::detach: pthread_detach failed, err={}", err);
+  if (auto err = ::pthread_detach(_handle); err != 0) {
+    panic::panic_fmt({"Thread::detach: pthread_detach failed, err={}", err});
+  }
 }
 
 auto Thread::new_(usize stack_size, Box<void()> obj) -> Thread {
