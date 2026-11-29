@@ -11,7 +11,7 @@ SFC_TEST(serde_bool) {
   {
     sfc::assert_eq(json::to_string(true), "true");
 
-    auto des = Deserializer::from_str("true");
+    auto des = Deserializer{"true"};
     sfc::assert_eq(des.deserialize_bool().ok(), Option{true});
   }
 
@@ -19,7 +19,7 @@ SFC_TEST(serde_bool) {
   {
     sfc::assert_eq(json::to_string(false), "false");
 
-    auto des = Deserializer::from_str("false");
+    auto des = Deserializer{"false"};
     sfc::assert_eq(des.deserialize_bool().ok(), Option{false});
   }
 }
@@ -29,7 +29,7 @@ SFC_TEST(serde_int) {
   {
     sfc::assert_eq(json::to_string(123), "123");
 
-    auto des = Deserializer::from_str("123");
+    auto des = Deserializer{"123"};
     sfc::assert_eq(Deserialize<i64>::deserialize(des).ok(), Option{123});
   }
 
@@ -37,7 +37,7 @@ SFC_TEST(serde_int) {
   {
     sfc::assert_eq(json::to_string(-123), "-123");
 
-    auto des = Deserializer::from_str("-123");
+    auto des = Deserializer{"-123"};
     sfc::assert_eq(Deserialize<i64>::deserialize(des).ok(), Option{-123});
   }
 
@@ -45,7 +45,7 @@ SFC_TEST(serde_int) {
   {
     sfc::assert_eq(json::to_string(-123), "-123");
 
-    auto des = Deserializer::from_str("-123");
+    auto des = Deserializer{"-123"};
     sfc::assert_eq(Deserialize<u64>::deserialize(des).ok(), Option<u64>{});
   }
 }
@@ -55,7 +55,7 @@ SFC_TEST(serde_flt) {
   {
     sfc::assert_eq(json::to_string(1.2), "1.200000");
 
-    auto des = Deserializer::from_str("1.2");
+    auto des = Deserializer{"1.2"};
     sfc::assert_eq(Deserialize<f64>::deserialize(des).ok(), Option{1.2});
   }
 
@@ -63,7 +63,7 @@ SFC_TEST(serde_flt) {
   {
     sfc::assert_eq(json::to_string(-1.2), "-1.200000");
 
-    auto des = Deserializer::from_str("-1.2");
+    auto des = Deserializer{"-1.2"};
     sfc::assert_eq(Deserialize<f64>::deserialize(des).ok(), Option{-1.2});
   }
 }
@@ -73,7 +73,7 @@ SFC_TEST(serde_str) {
   {
     sfc::assert_eq(json::to_string("abc"), "\"abc\"");
 
-    auto des = Deserializer::from_str("\"abc\"");
+    auto des = Deserializer{"\"abc\""};
     sfc::assert_eq(des.deserialize_str().ok(), Option{Str{"abc"}});
   }
 
@@ -81,7 +81,7 @@ SFC_TEST(serde_str) {
   {
     sfc::assert_eq(json::to_string("a b c"), "\"a b c\"");
 
-    auto des = Deserializer::from_str("\"a b c\"");
+    auto des = Deserializer{"\"a b c\""};
     sfc::assert_eq(des.deserialize_str().ok(), Option{Str{"a b c"}});
   }
 }
@@ -92,7 +92,7 @@ SFC_TEST(serde_seq) {
     const int vals[] = {0, 1, 2};
     sfc::assert_eq(json::to_string(vals), "[0, 1, 2]");
 
-    auto des = Deserializer::from_str("[0,1,2]");
+    auto des = Deserializer{"[0,1,2]"};
     auto list = List<int>::deserialize(des).unwrap();
 
     sfc::assert_eq(list.len(), 3U);

@@ -5,21 +5,6 @@
 
 namespace sfc::serde::json {
 
-enum class Token {
-  Comma,        // ','
-  Colon,        // ':'
-  Null,         // 'null'
-  True,         // 'true'
-  False,        // 'false'
-  String,       // string ".*"
-  Number,       // number [0-9*]
-  ArrayBegin,   // '['
-  ArrayEnd,     // ']'
-  ObjectBegin,  // '{'
-  ObjectEnd,    // '}'
-  Other,        // other
-};
-
 enum class Error {
   Success,
   InvalidToken,         // invalid token
@@ -30,6 +15,10 @@ enum class Error {
   ExpectedArrayEnd,     // expected ']'
   ExpectedObjectBegin,  // expected '{'
   ExpectedObjectEnd,    // expected '}'
+  ExpectedNull,         // expected 'null'
+  ExpectedBool,         // expected 'true' or 'false'
+  ExpectedNumber,       // expected a number
+  ExpectedString,       // expected a string
   InvalidNumber,        // invalid number format
   InvalidString,        // invalid string format (e.g. invalid escape sequence)
 };
@@ -38,32 +27,10 @@ auto to_str(Error err) -> Str;
 template <class T = Unit>
 using Result = result::Result<T, Error>;
 
-class Serializer;
-class SerializeSeq;
-class SerializeObj;
-
-class Deserializer;
-
-class Serializer {
-  friend class SerializeSeq;
-  friend class SerializeObj;
-  String _buf;
+struct Serializer {
+  fmt::Write _out;
 
  public:
-  explicit Serializer(String buf);
-  ~Serializer();
-  Serializer(Serializer&&) noexcept;
-  Serializer& operator=(Serializer&&) noexcept;
-
-  static auto new_() -> Serializer;
-
- public:
-  auto as_str() const -> Str;
-  auto into_string() && -> String;
-
- public:
-  void write_tok(Token tok);
-
   void serialize_null();
   void serialize_bool(bool val);
   void serialize_int(auto val);
@@ -71,98 +38,81 @@ class Serializer {
   void serialize_str(Str val);
   void serialize_num(trait::num_ auto val);
 
+  struct SerializeSeq;
   auto serialize_seq() -> SerializeSeq;
+
+  struct SerializeObj;
   auto serialize_obj() -> SerializeObj;
 };
 
-class SerializeSeq {
+struct Serializer::SerializeSeq {
   Serializer& _ser;
   usize _count = 0;
 
+ private:
   void serialize_imp();
 
  public:
-  explicit SerializeSeq(Serializer& ser);
-  ~SerializeSeq();
-  SerializeSeq(const SerializeSeq&) = delete;
-  void operator=(const SerializeSeq&) = delete;
+  void finish();
 
-  void serialize_element(const auto& item) {
+  auto serialize_element(const auto& item) -> SerializeSeq& {
     this->serialize_imp();
     Serialize{item}.serialize(_ser);
+    return *this;
   }
 };
 
-class SerializeObj {
+struct Serializer::SerializeObj {
   Serializer& _ser;
   usize _count{0};
 
  public:
-  explicit SerializeObj(Serializer& ser);
-  ~SerializeObj();
-  SerializeObj(const SerializeObj&) = delete;
-  SerializeObj& operator=(const SerializeObj&) = delete;
+  void finish();
 
- public:
-  void serialize_key(Str key);
-
-  void serialize_value(const auto& val) {
-    Serialize{val}.serialize(_ser);
-  }
-
-  void serialize_entry(Str key, const auto& val) {
+  auto serialize_entry(Str key, const auto& val) -> SerializeObj& {
     this->serialize_key(key);
-    this->serialize_value(val);
+    Serialize{val}.serialize(_ser);
+    return *this;
   }
+
+ private:
+  void serialize_key(Str key);
 };
 
-class DeserializeSeq;
-class DeserializeMap;
-class DeserializeObj;
-
-class Deserializer {
+struct Deserializer {
+  using Error = json::Error;
   Str _buf;
 
-  friend class DeserializeSeq;
-  friend class DeserializeMap;
-  friend class DeserializeObj;
-
-  auto peek_tok() -> Result<Token>;
-  auto next_tok() -> Result<Str>;
-  auto read_tok(Token expected) -> Result<>;
-
  public:
-  using Error = json::Error;
-
-  static auto from_str(Str buf) -> Deserializer;
-
+ public:
   auto deserialize_null() -> Result<>;
   auto deserialize_bool() -> Result<bool>;
 
-  template<class T>
+  template <class T>
   auto deserialize_int() -> Result<T>;
 
-  template<class T>
+  template <class T>
   auto deserialize_flt() -> Result<T>;
   auto deserialize_str() -> Result<Str>;
 
+  struct DeserializeSeq;
   auto as_seq() -> DeserializeSeq;
+
+  struct DeserializeMap;
   auto as_map() -> DeserializeMap;
+
+  struct DeserializeObj;
   auto as_obj() -> DeserializeObj;
 };
 
-class DeserializeSeq {
+struct Deserializer::DeserializeSeq {
   Deserializer& _des;
   usize _count{0};
   bool _finished{false};
 
- private:
-  friend class Deserializer;
-  DeserializeSeq(Deserializer& des) : _des(des) {}
-
+ public:
   auto next_entry() -> Result<>;
 
- public:
   template <class T>
   auto for_each(auto&& f) && -> Result<> {
     while (!_finished) {
@@ -176,24 +126,25 @@ class DeserializeSeq {
   }
 };
 
-class DeserializeMap {
+struct Deserializer::DeserializeMap {
   Deserializer& _des;
   usize _count{0};
   bool _finished{false};
 
- private:
-  friend class Deserializer;
-  DeserializeMap(Deserializer& des) : _des(des) {}
-
+ public:
   auto next_key() -> Result<Str>;
 
- public:
+  template <class T>
+  auto next_val() -> Result<T> {
+    return Deserialize<T>::deserialize(_des);
+  }
+
   template <class T>
   auto for_each(auto&& f) && -> Result<> {
     while (!_finished) {
       const auto key = _TRY(this->next_key());
       if (!_finished) {
-        auto val = _TRY(Deserialize<T>::deserialize(_des));
+        auto val = _TRY(this->template next_val<T>());
         f(key, mem::move(val));
       }
     }
@@ -201,18 +152,19 @@ class DeserializeMap {
   }
 };
 
-class DeserializeObj {
+struct Deserializer::DeserializeObj {
   Deserializer& _des;
   usize _count{0};
   bool _finished{false};
 
- private:
-  friend class Deserializer;
-  DeserializeObj(Deserializer& des) : _des(des) {}
-
+ public:
   auto next_key() -> Result<Str>;
 
- public:
+  template <class T>
+  auto next_val() -> Result<T> {
+    return Deserialize<T>::deserialize(_des);
+  }
+
   auto for_each(auto&& f) && -> Result<> {
     while (!_finished) {
       const auto key = _TRY(this->next_key());
@@ -230,9 +182,11 @@ void to_writer(auto& writer, const auto& val) {
 }
 
 auto to_string(const auto& val) -> String {
-  auto ser = Serializer::new_();
+  auto buf = String::new_();
+
+  auto ser = Serializer{buf};
   Serialize{val}.serialize(ser);
-  return mem::move(ser).into_string();
+  return mem::move(buf);
 }
 
 }  // namespace sfc::serde::json

@@ -162,6 +162,7 @@ struct Slice<const T> {
     for (const auto& t : *this) {
       imp.serialize_element(t);
     }
+    imp.finish();
   }
 
  public:
@@ -382,6 +383,7 @@ struct Slice {
     for (const auto& t : *this) {
       imp.serialize_element(t);
     }
+    imp.finish();
   }
 
  public:
