@@ -10,32 +10,18 @@ class [[nodiscard]] Result;
 template <class T = Unit>
 struct Ok {
   T _ok{};
+
+  void fmt(auto& f) const {
+    f.write_fmt("Ok{}", _ok);
+  }
 };
 
 template <class E>
 struct Err {
   E _err{};
-};
-
-template <class T>
-struct Ref {
-  T* _ptr;
-
- public:
-  Ref(T* p) noexcept : _ptr{p} {}
-  Ref(T& t) noexcept : _ptr{&t} {}
-
- public:
-  operator T&() const noexcept {
-    return *_ptr;
-  }
-
-  auto operator==(const T& other) const noexcept -> bool {
-    return *_ptr == other;
-  }
 
   void fmt(auto& f) const {
-    f.write_fmt("{}", *_ptr);
+    f.write_fmt("Err{}", _err);
   }
 };
 
@@ -115,24 +101,23 @@ class ResultStorage<T, E> {
 template <class T, class E>
 class ResultStorage<T&, E> {
  protected:
-  using R = Ref<T>;
-  R _ok{nullptr};
+  T* _ok{nullptr};
   E _err{};
 
  public:
-  ResultStorage(T& t) noexcept : _ok{t} {}
+  ResultStorage(T& t) noexcept : _ok{&t} {}
   ResultStorage(E e) noexcept : _err{e} {}
 
-  ResultStorage(Ok<T&> ok) noexcept : _ok{ok._ok} {}
+  ResultStorage(Ok<T&> ok) noexcept : _ok{&ok._ok} {}
   ResultStorage(Err<E> err) noexcept : _err{err._err} {}
 
  public:
   auto is_ok() const noexcept -> bool {
-    return _ok._ptr != nullptr;
+    return _ok != nullptr;
   }
 
   auto is_err() const noexcept -> bool {
-    return _ok._ptr == nullptr;
+    return _ok == nullptr;
   }
 };
 
@@ -397,9 +382,9 @@ using result::Result;
 
 #if !defined(__clang_analyzer__) && !defined(__INTELLISENSE__)
 #if defined(__GNUC__) || defined(__clang__)
-#define _TRY(expr)                          \
+#define _TRY(...)                           \
   ({                                        \
-    auto _res = (expr);                     \
+    auto _res = (__VA_ARGS__);              \
     if (!_res) {                            \
       return {_res.unwrap_err_unchecked()}; \
     }                                       \

@@ -39,6 +39,10 @@ struct Unit {
   auto operator==(const Unit&) const noexcept {
     return true;
   }
+
+  void fmt(auto& f) const {
+    f.write_str("()");
+  }
 };
 
 namespace str {

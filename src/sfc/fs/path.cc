@@ -119,7 +119,7 @@ auto Path::is_absolute() const noexcept -> bool {
 
 #ifdef _WIN32
   // match [a-z]:
-  if (_inn[1] == ':' && chr::is_alpha(_inn[0])) {
+  if (_inn[1] == ':' && chr::is_alphabetic(_inn[0])) {
     return true;
   }
 #endif

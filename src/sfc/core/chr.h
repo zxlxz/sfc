@@ -41,21 +41,32 @@ auto encode_utf16(char32_t ch) -> Utf16CodePoint;
 auto decode_utf8(Slice<const u8> buf) -> Chars;
 auto decode_utf16(Slice<const u16> buf) -> U16Chars;
 
-constexpr auto is_number(char ch) noexcept -> bool {
-  return '0' <= ch && ch <= '9';
+constexpr auto is_ascii(char ch) noexcept -> bool {
+  return int(ch) <= 0x7F;
 }
 
-constexpr auto is_alpha(char ch) noexcept -> bool {
-  const auto lower = ch | 32;  // to lower
-  return ('a' <= lower && lower <= 'z');
+constexpr auto is_alphabetic(char ch) noexcept -> bool {
+  return ('A' <= ch && ch <= 'Z') || ('a' <= ch && ch <= 'z');
 }
 
-constexpr auto is_upcase(char ch) noexcept -> bool {
+constexpr auto is_lowercase(char ch) noexcept -> bool {
+  return 'a' <= ch && ch <= 'z';
+}
+
+constexpr auto is_uppercase(char ch) noexcept -> bool {
   return 'A' <= ch && ch <= 'Z';
 }
 
-constexpr auto is_lowcase(char ch) noexcept -> bool {
-  return 'a' <= ch && ch <= 'z';
+constexpr auto is_whitespace(char ch) noexcept -> bool {
+  return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r';
+}
+
+constexpr auto is_digit(char ch) noexcept -> bool {
+  return '0' <= ch && ch <= '9';
+}
+
+constexpr auto is_hexdigit(char ch) noexcept -> bool {
+  return ('0' <= ch && ch <= '9') || ('A' <= ch && ch <= 'F') || ('a' <= ch && ch <= 'f');
 }
 
 }  // namespace sfc::chr

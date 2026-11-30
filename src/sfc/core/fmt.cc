@@ -160,7 +160,7 @@ struct RevBuf {
     }
 
     const auto uval = __builtin_fabs(val);
-    const auto upcase = chr::is_upcase(type);
+    const auto upcase = chr::is_uppercase(type);
     const auto use_exp = type == 'e' || type == 'E' || uval >= MAX_UVAL;
     if (use_exp) {
       const auto [base, iexp] = build_exp(uval, precision);
