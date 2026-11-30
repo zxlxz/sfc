@@ -41,10 +41,6 @@ auto encode_utf16(char32_t ch) -> Utf16CodePoint;
 auto decode_utf8(Slice<const u8> buf) -> Chars;
 auto decode_utf16(Slice<const u16> buf) -> U16Chars;
 
-constexpr auto is_ascii(char ch) noexcept -> bool {
-  return int(ch) <= 0x7F;
-}
-
 constexpr auto is_alphabetic(char ch) noexcept -> bool {
   return ('A' <= ch && ch <= 'Z') || ('a' <= ch && ch <= 'z');
 }

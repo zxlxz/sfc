@@ -40,8 +40,8 @@ auto to_str(Error e) noexcept -> Str {
     case Error::OutOfMemory:        return "io::Error::OutOfMemory";
     case Error::InProgress:         return "io::Error::InProgress";
     case Error::Other:              return "io::Error::Other";
-    default:                        return "io::Error::Unknown";
   }
+  return "io::Error::Unknown";
 }
 
 }  // namespace sfc::io
