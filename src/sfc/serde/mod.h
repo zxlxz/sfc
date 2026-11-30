@@ -11,7 +11,9 @@ struct Serialize {
  public:
   template <class S>
   auto serialize(S& ser) const {
-    if constexpr (trait::same_<T, bool>) {
+    if constexpr (trait::same_<T, Unit>) {
+      return ser.serialize_null();
+    } else if constexpr (trait::same_<T, bool>) {
       return ser.serialize_bool(_self);
     } else if constexpr (trait::int_<T>) {
       return ser.serialize_int(_self);

@@ -350,7 +350,7 @@ class [[nodiscard]] List {
 
   // trait:: serde::Deserialize
   template <class D, class E = typename D::Error>
-  static auto deserialize(D& des) -> Result<List, E> {
+  static auto deserialize(D&& des) -> Result<List, E> {
     auto res = List::new_();
     _TRY(des.as_seq().template for_each<T>([&](auto val) {
       res.push(mem::move(val));

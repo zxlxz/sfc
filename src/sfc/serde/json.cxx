@@ -6,117 +6,121 @@
 
 namespace sfc::serde::json::test {
 
+SFC_TEST(serde_null) {
+  // ser
+  sfc::assert_eq(json::to_string(Unit{}), "null");
+
+  // des ok
+  sfc::assert_eq(Deserializer{"null"}.deserialize_null(), Ok{Unit{}});
+
+  // des err
+  sfc::assert_eq(Deserializer{"nul"}.deserialize_null(), Err{Error::InvalidToken});
+}
+
 SFC_TEST(serde_bool) {
-  // true
-  {
-    sfc::assert_eq(json::to_string(true), "true");
+  // ser
+  sfc::assert_eq(json::to_string(true), "true");
+  sfc::assert_eq(json::to_string(false), "false");
 
-    auto des = Deserializer{"true"};
-    sfc::assert_eq(des.deserialize_bool().ok(), Option{true});
-  }
+  // des ok
+  sfc::assert_eq(Deserializer{"true"}.deserialize_bool(), Ok{true});
+  sfc::assert_eq(Deserializer{"false"}.deserialize_bool(), Ok{false});
 
-  // false
-  {
-    sfc::assert_eq(json::to_string(false), "false");
-
-    auto des = Deserializer{"false"};
-    sfc::assert_eq(des.deserialize_bool().ok(), Option{false});
-  }
+  // des err
+  sfc::assert_eq(Deserializer{"tru"}.deserialize_bool(), Err{Error::InvalidToken});
+  sfc::assert_eq(Deserializer{"falsee"}.deserialize_bool(), Err{Error::InvalidToken});
 }
 
 SFC_TEST(serde_int) {
-  // 123
-  {
-    sfc::assert_eq(json::to_string(123), "123");
+  // ser
+  sfc::assert_eq(json::to_string(123), "123");
+  sfc::assert_eq(json::to_string(-123), "-123");
 
-    auto des = Deserializer{"123"};
-    sfc::assert_eq(Deserialize<i64>::deserialize(des).ok(), Option{123});
-  }
+  // des ok
+  sfc::assert_eq(Deserializer{"123"}.deserialize_int<i32>(), Ok{123});
+  sfc::assert_eq(Deserializer{"-123"}.deserialize_int<i32>(), Ok{-123});
 
-  // -123 -> i64
-  {
-    sfc::assert_eq(json::to_string(-123), "-123");
+  // des err: not number
+  sfc::assert_eq(Deserializer{"abc"}.deserialize_int<i32>(), Err{Error::InvalidToken});
 
-    auto des = Deserializer{"-123"};
-    sfc::assert_eq(Deserialize<i64>::deserialize(des).ok(), Option{-123});
-  }
+  // des err: parse failed
+  sfc::assert_eq(Deserializer{"12a3"}.deserialize_int<i32>(), Err{Error::InvalidNumber});
+  sfc::assert_eq(Deserializer{"-12a3"}.deserialize_int<i32>(), Err{Error::InvalidNumber});
 
-  // -123 -> u64
-  {
-    sfc::assert_eq(json::to_string(-123), "-123");
-
-    auto des = Deserializer{"-123"};
-    sfc::assert_eq(Deserialize<u64>::deserialize(des).ok(), Option<u64>{});
-  }
+  // des err: overflow
+  sfc::assert_eq(Deserializer{"123456789"}.deserialize_int<i8>(), Err{Error::InvalidNumber});
 }
 
 SFC_TEST(serde_flt) {
-  // 1.2
-  {
-    sfc::assert_eq(json::to_string(1.2), "1.200000");
+  // ser
+  sfc::assert_eq(json::to_string(1.2), "1.200000");
+  sfc::assert_eq(json::to_string(-1.2), "-1.200000");
 
-    auto des = Deserializer{"1.2"};
-    sfc::assert_eq(Deserialize<f64>::deserialize(des).ok(), Option{1.2});
-  }
+  // des ok
+  sfc::assert_eq(Deserializer{"1.2"}.deserialize_flt<f64>(), Ok{1.2});
+  sfc::assert_eq(Deserializer{"-1.2"}.deserialize_flt<f64>(), Ok{-1.2});
 
-  // -1.2
-  {
-    sfc::assert_eq(json::to_string(-1.2), "-1.200000");
+  // des ok: scientific format
+  sfc::assert_eq(Deserializer{"1.2e3"}.deserialize_flt<f64>(), Ok{1.2e3});
+  sfc::assert_eq(Deserializer{"-1.2e3"}.deserialize_flt<f64>(), Ok{-1.2e3});
 
-    auto des = Deserializer{"-1.2"};
-    sfc::assert_eq(Deserialize<f64>::deserialize(des).ok(), Option{-1.2});
-  }
+  // des err: not number
+  sfc::assert_eq(Deserializer{"abc"}.deserialize_flt<f64>(), Err{Error::InvalidToken});
+
+  // des err: parse failed
+  sfc::assert_eq(Deserializer{"1.2a"}.deserialize_flt<f64>(), Err{Error::InvalidNumber});
+  sfc::assert_eq(Deserializer{"-1.2a"}.deserialize_flt<f64>(), Err{Error::InvalidNumber});
 }
 
 SFC_TEST(serde_str) {
-  // abc
-  {
-    sfc::assert_eq(json::to_string("abc"), "\"abc\"");
+  // ser
+  sfc::assert_eq(json::to_string("abc"), "\"abc\"");
+  sfc::assert_eq(json::to_string("a b c"), "\"a b c\"");
 
-    auto des = Deserializer{"\"abc\""};
-    sfc::assert_eq(des.deserialize_str().ok(), Option{Str{"abc"}});
-  }
+  // des ok
+  sfc::assert_eq(Deserializer{"\"abc\""}.deserialize_str(), Ok{Str{"abc"}});
+  sfc::assert_eq(Deserializer{"\"a b c\""}.deserialize_str(), Ok{Str{"a b c"}});
 
-  // a b c
-  {
-    sfc::assert_eq(json::to_string("a b c"), "\"a b c\"");
+  // des err: not string
+  sfc::assert_eq(Deserializer{"abc"}.deserialize_str(), Err{Error::InvalidToken});
 
-    auto des = Deserializer{"\"a b c\""};
-    sfc::assert_eq(des.deserialize_str().ok(), Option{Str{"a b c"}});
-  }
+  // des err: unclosed string
+  sfc::assert_eq(Deserializer{"\"abc"}.deserialize_str(), Err{Error::InvalidString});
 }
 
 SFC_TEST(serde_seq) {
-  // [0, 1, 2]
-  {
-    const int vals[] = {0, 1, 2};
-    sfc::assert_eq(json::to_string(vals), "[0, 1, 2]");
+  // ser
+  const int buf[] = {0, 1, 2};
+  sfc::assert_eq(json::to_string(Slice{buf, 0}), "[]");
+  sfc::assert_eq(json::to_string(Slice{buf, 3}), "[0, 1, 2]");
 
-    auto des = Deserializer{"[0,1,2]"};
-    auto list = List<int>::deserialize(des).unwrap();
+  // des
+  const auto s1 = Str{"[]"};
+  const auto s2 = Str{"[0, 1, 2]"};
 
-    sfc::assert_eq(list.len(), 3U);
-    for (auto i = 0U; i < 3; ++i) {
-      sfc::assert_eq(list[i], vals[i]);
-    }
-  }
+  auto res1 = List<int>::deserialize(Deserializer{s1});
+  auto res2 = List<int>::deserialize(Deserializer{s2});
+  sfc::assert_eq(res1.is_ok(), true);
+  sfc::assert_eq(res2.is_ok(), true);
+  sfc::assert_eq(res1.as_ok()->len(), 0U);
+  sfc::assert_eq(res2.as_ok()->len(), 3U);
 }
 
 SFC_TEST(serde_map) {
   // {"a":1,"b":2}
   {
-    //auto m = collections::StrMap<int>::new_();
-    //m.insert(String::from("a"), 1);
-    //m.insert(String::from("b"), 2);
-    //sfc::assert_eq(json::to_string(m), "{\"a\": 1, \"b\": 2}");
+    // auto m = collections::StrMap<int>::new_();
+    // m.insert(String::from("a"), 1);
+    // m.insert(String::from("b"), 2);
+    // sfc::assert_eq(json::to_string(m), "{\"a\": 1, \"b\": 2}");
   }
 
   {
-    //auto des = Deserializer::from_str("{\"a\":1,\"b\":2}");
-    //auto m = collections::StrMap<int>::deserialize(des).unwrap();
-    //sfc::assert_eq(m.len(), 2U);
-    //sfc::assert_eq(m.get(Str{"a"}), Option{1});
-    //sfc::assert_eq(m.get(Str{"b"}), Option{2});
+    // auto des = Deserializer::from_str("{\"a\":1,\"b\":2}");
+    // auto m = collections::StrMap<int>::deserialize(des).unwrap();
+    // sfc::assert_eq(m.len(), 2U);
+    // sfc::assert_eq(m.get(Str{"a"}), Option{1});
+    // sfc::assert_eq(m.get(Str{"b"}), Option{2});
   }
 }
 

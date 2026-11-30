@@ -3,6 +3,7 @@
 namespace sfc::serde::json {
 
 namespace {
+
 enum class Token {
   Comma,        // ','
   Colon,        // ':'
@@ -16,6 +17,31 @@ enum class Token {
   ObjectBegin,  // '{'
   ObjectEnd,    // '}'
   Other,        // other
+};
+
+template <usize N>
+struct SBuf {
+  char _buf[N];
+  usize _len = 0;
+
+ public:
+  auto as_str() const -> Str {
+    return Str{_buf, _len};
+  }
+
+  void set_len(usize len) {
+    _len = len;
+  }
+
+  void write_str(Str s) {
+    const auto n = cmp::min(s._len, N - _len);
+    ptr::copy_nonoverlapping(s._ptr, _buf + _len, n);
+    _len += n;
+  }
+
+  void write_val(auto val) {
+    fmt::Formatter{*this}.write_val(val);
+  }
 };
 
 struct JsonReader {
@@ -66,37 +92,18 @@ struct JsonReader {
       if (_buf.len() < n) {
         return Error::UnexpectedEof;
       }
-
       const auto [a, b] = _buf.split_at(n);
       _buf = b;
       return a;
     };
 
-    auto string_len = [&] -> usize {
-      if (_buf.len() < 2) {
-        return 0;
-      }
-
-      auto prev_escape = false;
-      for (auto idx = 1U; idx < _buf._len; ++idx) {
-        const auto c = _buf[idx];
-        if (c == '"' && !prev_escape) {
-          return idx + 1;
-        }
-        prev_escape = (c == '\\') ? !prev_escape : false;
-      }
-      return 0;
+    auto keyword_end = [](char c) {
+      return !(('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9'));
     };
 
-    auto number_len = [&] -> usize {
-      for (auto idx = 1U; idx < _buf._len; ++idx) {
-        const auto c = _buf[idx];
-        const auto is_num = ('0' <= c && c <= '9') || c == '+' || c == '-' || c == '.' || c == 'e' || c == 'E';
-        if (!is_num) {
-          return idx;
-        }
-      }
-      return _buf._len;
+    auto number_end = [](char c) {
+      return !(('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9') || c == '+' || c == '-' ||
+               c == '.');
     };
 
     switch (_buf[0]) {
@@ -112,29 +119,37 @@ struct JsonReader {
         return read(1);
       }
       case 'n': {
-        if (!_buf.starts_with("null")) {
+        const auto len = _buf.find(keyword_end).unwrap_or(_buf._len);
+        if (_buf[{0, len}] != "null") {
           return Error::InvalidToken;
-        }
-        return read(sizeof("null") - 1);
-      }
-      case 't': {
-        if (!_buf.starts_with("true")) {
-          return Error::InvalidToken;
-        }
-        return read(sizeof("true") - 1);
-      }
-      case 'f': {
-        if (!_buf.starts_with("false")) {
-          return Error::InvalidToken;
-        }
-        return read(sizeof("false") - 1);
-      }
-      case '"': {
-        const auto len = string_len();
-        if (len == 0) {
-          return Error::InvalidString;
         }
         return read(len);
+      }
+      case 't': {
+        const auto len = _buf.find(keyword_end).unwrap_or(_buf._len);
+        if (_buf[{0, len}] != "true") {
+          return Error::InvalidToken;
+        }
+        return read(len);
+      }
+      case 'f': {
+        const auto len = _buf.find(keyword_end).unwrap_or(_buf._len);
+        if (_buf[{0, len}] != "false") {
+          return Error::InvalidToken;
+        }
+        return read(len);
+      }
+      case '"': {
+        auto prev_escape = false;
+        auto str_end = [&](char c) {
+          if (c == '"' && !prev_escape) {
+            return true;
+          }
+          prev_escape = (c == '\\') && !prev_escape;
+          return false;
+        };
+        const auto end_pos = _TRY(_buf[{1, _buf._len}].find(str_end).ok_or(Error::InvalidString));
+        return read(end_pos + 2);
       }
       case '+':
       case '-':
@@ -149,10 +164,7 @@ struct JsonReader {
       case '7':
       case '8':
       case '9': {
-        const auto len = number_len();
-        if (len == 0) {
-          return Error::InvalidNumber;
-        }
+        const auto len = _buf.find(number_end).unwrap_or(_buf._len);
         return read(len);
       }
     }
@@ -185,20 +197,19 @@ struct JsonReader {
 
   auto read_bool() -> Result<bool> {
     const auto tok = _TRY(this->peek_tok());
-
-    if (tok == Token::True) {
-      _TRY(this->read_tok(Token::True));
-      return true;
-    } else if (tok == Token::False) {
-      _TRY(this->read_tok(Token::False));
-      return false;
-    } else {
-      return Error::ExpectedBool;
+    switch (tok) {
+      case Token::True: {
+        _TRY(this->read_tok(Token::True));
+        return true;
+      }
+      case Token::False: {
+        _TRY(this->read_tok(Token::False));
+        return false;
+      }
+      default: {
+        return Error::ExpectedBool;
+      }
     }
-  }
-
-  auto read_num() -> Result<Str> {
-    return this->read_tok(Token::Number);
   }
 
   auto read_str() -> Result<Str> {
@@ -207,6 +218,12 @@ struct JsonReader {
       return Error::InvalidString;
     }
     return str_val[{1, str_val._len - 1}];
+  }
+
+  template <class T>
+  auto read_num() -> Result<T> {
+    const auto num_str = _TRY(this->read_tok(Token::Number));
+    return num_str.parse<T>().ok_or(Error::InvalidNumber);
   }
 };
 
@@ -219,23 +236,26 @@ struct JsonWriter {
   }
 
   void write_bool(bool val) {
-    if (val) {
-      _out.write_str("true");
-    } else {
-      _out.write_str("false");
-    }
+    const auto str_val = val ? Str{"true"} : Str{"false"};
+    _out.write_str(str_val);
   }
 
   void write_int(auto val) {
-    fmt::write(_out, "{}", val);
+    auto buf = SBuf<32>{};
+    buf.write_val(val);
+    _out.write_str(buf.as_str());
   }
 
   void write_flt(auto val) {
-    fmt::write(_out, "{}", val);
+    auto buf = SBuf<32>{};
+    buf.write_val(val);
+    _out.write_str(buf.as_str());
   }
 
   void write_str(Str val) {
-    fmt::write(_out, "\"{}\"", val);
+    _out.write_str("\"");
+    _out.write_str(val);
+    _out.write_str("\"");
   }
 
   void write_seq_entry(usize cnt) {
@@ -261,9 +281,8 @@ struct JsonWriter {
       _out.write_str(", ");
     }
 
-    _out.write_str("\"");
-    _out.write_str(key);
-    _out.write_str("\": ");
+    this->write_str(key);
+    _out.write_str(": ");
   }
 
   void write_object_finish(usize cnt) {
@@ -332,11 +351,8 @@ auto Serializer::serialize_obj() -> SerializeObj {
 }
 
 void Serializer::SerializeSeq::finish() {
-  if (_count == 0) {
-    _ser._out.write_str("[]");
-  } else {
-    _ser._out.write_str("]");
-  }
+  auto imp = JsonWriter{_ser._out};
+  imp.write_seq_finish(_count);
 }
 
 void Serializer::SerializeSeq::serialize_imp() {
@@ -367,19 +383,13 @@ auto Deserializer::deserialize_bool() -> Result<bool> {
 template <class T>
 auto Deserializer::deserialize_int() -> Result<T> {
   auto imp = JsonReader{_buf};
-
-  const auto num_str = _TRY(imp.read_num());
-  const auto num_res = num_str.parse<T>().ok_or(Error::InvalidNumber);
-  return num_res;
+  return imp.template read_num<T>();
 }
 
 template <class T>
 auto Deserializer::deserialize_flt() -> Result<T> {
   auto imp = JsonReader{_buf};
-
-  const auto num_str = _TRY(imp.read_num());
-  const auto num_res = num_str.parse<T>().ok_or(Error::InvalidNumber);
-  return num_res;
+  return imp.template read_num<T>();
 }
 
 auto Deserializer::deserialize_str() -> Result<Str> {
