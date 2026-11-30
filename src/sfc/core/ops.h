@@ -8,51 +8,7 @@ template <class T>
 auto declval() -> T;
 
 template <class T, T... I>
-struct Ints {
-  static auto eq(const auto& a, const auto& b) -> bool {
-    return ((a[I] == b[I]) && ...);
-  }
-
-  static auto ne(const auto& a, const auto& b) -> bool {
-    return ((a[I] != b[I]) || ...);
-  }
-
-  static auto lt(const auto& a, const auto& b) -> bool {
-    return ((a[I] < b[I]) && ...);
-  }
-
-  static auto le(const auto& a, const auto& b) -> bool {
-    return ((a[I] <= b[I]) && ...);
-  }
-
-  static auto gt(const auto& a, const auto& b) -> bool {
-    return ((a[I] > b[I]) && ...);
-  }
-
-  static auto ge(const auto& a, const auto& b) -> bool {
-    return ((a[I] >= b[I]) && ...);
-  }
-
-  static auto all(const auto& a) -> bool {
-    return (a[I] && ...);
-  }
-
-  static auto any(const auto& a) -> bool {
-    return (a[I] || ...);
-  }
-
-  static auto accum(const auto& a) {
-    return (a[I] + ...);
-  }
-
-  static auto prod(const auto& a) {
-    return (a[I] * ...);
-  }
-
-  static auto dot(const auto& a, const auto& b) {
-    return ((a[I] * b[I]) + ...);
-  }
-};
+struct Ints {};
 
 template <u32... I>
 using Idxs = Ints<u32, I...>;
@@ -112,10 +68,10 @@ struct FnMut<R(T...)> {
   static constexpr auto kOpCall = [](void* p, T&&... t) -> R { return (*(X*)p)((T&&)t...); };
 
  public:
-  explicit FnMut(pfn_t pf) : _self{nullptr}, _pfn{pf} {}
+  FnMut(pfn_t pf) : _self{nullptr}, _pfn{pf} {}
 
   template <class X>
-  explicit FnMut(X& x, mfn_t mf = FnMut::kOpCall<X>) : _self{&x}, _mfn{mf} {}
+  FnMut(X& x, mfn_t mf = FnMut::kOpCall<X>) : _self{&x}, _mfn{mf} {}
 
  public:
   auto operator()(T... t) const -> R {

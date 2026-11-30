@@ -89,11 +89,11 @@ struct index_t {
   }
 };
 
-template <u32 BEGIN, u32 END>
+template <u32 IDX, u32 END>
 void for_each(auto&& f) {
-  if constexpr (BEGIN < END) {
-    f(index_t<BEGIN>{});
-    for_each<BEGIN + 1, END>(f);
+  if constexpr (IDX < END) {
+    f(index_t<IDX>{});
+    for_each<IDX + 1, END>(f);
   }
 }
 
