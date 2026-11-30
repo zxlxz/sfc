@@ -97,38 +97,24 @@ auto io_error(u32 code) -> io::Error {
     case ERROR_BAD_PATHNAME:        return io::Error::NotFound;
     case ERROR_ACCESS_DENIED:
     case ERROR_SHARING_VIOLATION:
-    case WSAEACCES:                 return io::Error::PermissionDenied;
-    case WSAECONNREFUSED:
     case ERROR_CONNECTION_REFUSED:  return io::Error::ConnectionRefused;
-    case WSAECONNRESET:
     case ERROR_NETNAME_DELETED:     return io::Error::ConnectionReset;
-    case WSAECONNABORTED:
     case ERROR_CONNECTION_ABORTED:  return io::Error::ConnectionAborted;
-    case WSAENOTCONN:
     case ERROR_NOT_CONNECTED:       return io::Error::NotConnected;
-    case WSAEADDRINUSE:
     case ERROR_DUP_NAME:            return io::Error::AddrInUse;
-    case WSAEADDRNOTAVAIL:          return io::Error::AddrNotAvailable;
-    case WSAENETUNREACH:
     case ERROR_NETWORK_UNREACHABLE: return io::Error::NetworkUnreachable;
-    case WSAEHOSTUNREACH:
     case ERROR_HOST_UNREACHABLE:    return io::Error::HostUnreachable;
-    case WSAENETDOWN:
     case ERROR_NETWORK_BUSY:        return io::Error::NetworkDown;
     case ERROR_BROKEN_PIPE:
     case ERROR_NO_DATA:             return io::Error::BrokenPipe;
     case ERROR_FILE_EXISTS:
     case ERROR_ALREADY_EXISTS:      return io::Error::AlreadyExists;
-    case WSAEWOULDBLOCK:            return io::Error::WouldBlock;
     case ERROR_INVALID_PARAMETER:
-    case WSAEINVAL:                 return io::Error::InvalidInput;
     case ERROR_INVALID_FUNCTION:    return io::Error::InvalidOperation;
     case ERROR_OPERATION_ABORTED:
-    case WSAEINTR:                  return io::Error::Interrupted;
     case ERROR_NOT_SUPPORTED:       return io::Error::Unsupported;
     case ERROR_NO_MORE_FILES:
     case ERROR_HANDLE_EOF:          return io::Error::UnexpectedEof;
-    case WSAETIMEDOUT:
     case ERROR_SEM_TIMEOUT:         return io::Error::TimedOut;
     case ERROR_FILE_TOO_LARGE:      return io::Error::FileTooLarge;
     case ERROR_DIRECTORY:           return io::Error::NotADirectory;
@@ -139,7 +125,6 @@ auto io_error(u32 code) -> io::Error {
     case ERROR_HANDLE_DISK_FULL:    return io::Error::StorageFull;
     case ERROR_NOT_ENOUGH_MEMORY:
     case ERROR_OUTOFMEMORY:
-    case WSAENOBUFS:                return io::Error::OutOfMemory;
     case ERROR_IO_INCOMPLETE:       return io::Error::InProgress;
     default:                        return io::Error::Other;
   }
