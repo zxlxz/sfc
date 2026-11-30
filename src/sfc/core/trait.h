@@ -12,13 +12,8 @@ struct type_t {
 template <class T>
 using arg_t = typename type_t<T>::T;
 
-#if defined(__clang__) || defined(__GNUC__)
 template <class T, class U>
 concept same_ = __is_same(T, U);
-#else
-template <class T, class U>
-concept same_ = __is_convertible_to(type_t<T>*, type_t<U>*);
-#endif
 
 template <class T>
 concept enum_ = __is_enum(T);
@@ -30,13 +25,13 @@ template <class T>
 concept array_ = __is_array(T);
 
 template <class T>
-concept const_ = same_<T, const T>;
+concept const_ = __is_same(T, const T);
 
 template <class T, class U>
-concept not_ = !same_<T, U>;
+concept not_ = !__is_same(T, U);
 
 template <class T, class... U>
-concept any_ = (same_<T, U> || ...);
+concept any_ = (__is_same(T, U) || ...);
 
 template <class T>
 concept sint_ = any_<T, signed char, short, int, long, long long>;
@@ -56,13 +51,8 @@ concept num_ = int_<T> || flt_<T>;
 template <class T>
 concept tv_copy_ = __is_trivially_copyable(T);
 
-#ifdef __clang__
 template <class T>
 concept tv_drop_ = __is_trivially_destructible(T);
-#else
-template <class T>
-concept tv_drop_ = __has_trivial_destructor(T);
-#endif
 
 template <auto X>
 struct const_t {
