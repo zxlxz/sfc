@@ -34,28 +34,37 @@ Every `.cc` under `src/sfc/` is globbed into the `sfc` library and every `.cxx` 
 
 Layers, each depending only on those above it:
 
-1. `core`: integers (`i32`, `usize`, ...), `Str`/`Slice`, `Option`/`Result`, `Tuple`/`Variant`, iterators, `fmt`, `panic`.
-2. `alloc`: allocator interface over `mem::Layout`, plus `Box`, `String`, `List`.
-3. Feature modules: `collections`, `io`, `fs`, `sync`, `thread`, `time`, `env`, `ffi`, `log`, `serde`, `app`.
-4. `sys`: raw OS layer, and the only place that includes C/OS headers. `sys/<area>.h` picks the `posix/` or `windows/` implementation, so callers write `sys::File` with no platform branches.
+1. core types:
+  - `u8`, `u16`, `u32`, `u64`, `usize`
+  - `i8`, `i16`, `i32`, `i64`, `isize`
+  - `f32`, `f64`
+  - `Option<T>`
+  - `Result<T, E>`
+  - `Tuple<T...>`
+  - `Variant<T...>`
+  - `Slice<T>`, `Str`
+2. alloc types:
+  - `Box<T>` (as Rust's `Box<T>`)
+  - `String` (as Rust's `String`)
+  - `List<T>` (as Rust's `Vec<T>`)
+3. collections:
+  - `Queue`
+  - `StrSet` (as Rust's `HashSet<Str>`)
+  - `StrMap` (as Rust's `HashMap<Str, V>`)
 
 ## Conventions
 
 - No C++ standard headers, no `std::`.
 - Types live in `sfc::<mod>::` and are re-exported into `sfc` with `using`.
-- Rust-flavoured naming: `new_()` constructors, `as_*` views, `into_*` on `&&`, `_member` fields, concepts with a trailing underscore (`same_`, `int_`).
 - Errors are `Result<T, E>` / `Option<T>`. `panic` unwinds by throwing, so exceptions must stay enabled.
-- A type is printable via `void fmt(auto& f) const`; enums print through ADL `to_str`.
-- Dynamic dispatch is hand-rolled: `void* _self` plus a `static constexpr sVTBL<X>` of function pointers, built from lambdas in a templated constructor (see `io::Read`). The lambda-to-function-pointer conversion is what constrains `X`, so no `requires` clause is needed.
-- Serde: `serde::Serialize<T>` / `serde::Deserialize<T>` fall back to the members `T::serialize` / `T::deserialize`.
 
 ## Design
 
+- Only Support Clang (no GCC or MSVC) and require C++23
 - Compare with Rust's standard library for similar patterns and idioms.
 - Don't read Rust source or try to build Rust code. Focus on the design patterns and idioms.
 
 ## Unit tests
-
 
 - Tests go in `<x>.cxx`, inside `namespace sfc::<mod>::test`. The namespace is the suite, so it sets the filter name.
 - Assertions: `assert_eq`, `assert_ne`, `assert_lt`, `assert_le`, `assert_gt`, `assert_ge`, `assert_flt_eq`, `assert_flt_ne`.
