@@ -43,6 +43,27 @@ struct X {
   X(X&&) noexcept requires(!trait::tv_copy_<T>) {}
 };
 
+SFC_TEST(trait_type) {
+  // class
+  static_assert(trait::class_<A>);
+  static_assert(trait::class_<const A>);  // why Clang/GCC support it?
+  static_assert(!trait::class_<A&>);
+
+  // const
+  static_assert(trait::const_<const A>);
+  static_assert(!trait::const_<A>);
+}
+
+SFC_TEST(same) {
+  static_assert(trait::same_<A, A>);
+  static_assert(!trait::same_<A, B>);
+}
+
+SFC_TEST(not) {
+  static_assert(!trait::not_<A, A>);
+  static_assert(trait::not_<A, B>);
+}
+
 SFC_TEST(trait_drop) {
   static_assert(trait::tv_drop_<A>);
   static_assert(trait::tv_drop_<X<A>>);

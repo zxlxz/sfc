@@ -12,12 +12,6 @@ struct type_t {
 template <class T>
 using arg_t = typename type_t<T>::T;
 
-template <class T>
-concept enum_ = __is_enum(T);
-
-template <class T>
-concept class_ = __is_class(T);
-
 #if defined(__clang__) || defined(__GNUC__)
 template <class T, class U>
 concept same_ = __is_same(T, U);
@@ -27,7 +21,16 @@ concept same_ = __is_convertible_to(type_t<T>*, type_t<U>*);
 #endif
 
 template <class T>
+concept enum_ = __is_enum(T);
+
+template <class T>
+concept class_ = __is_class(T);
+
+template <class T>
 concept array_ = __is_array(T);
+
+template <class T>
+concept const_ = same_<T, const T>;
 
 template <class T, class U>
 concept not_ = !same_<T, U>;
@@ -36,17 +39,16 @@ template <class T, class... U>
 concept any_ = (same_<T, U> || ...);
 
 template <class T>
-concept sint_ = same_<T, signed char> || same_<T, short> || same_<T, int> || same_<T, long> || same_<T, long long>;
+concept sint_ = any_<T, signed char, short, int, long, long long>;
 
 template <class T>
-concept uint_ = same_<T, unsigned char> || same_<T, unsigned short> || same_<T, unsigned int> ||
-                same_<T, unsigned long> || same_<T, unsigned long long>;
+concept uint_ = any_<T, unsigned char, unsigned short, unsigned int, unsigned long, unsigned long long>;
+
+template <class T>
+concept flt_ = any_<T, float, double>;
 
 template <class T>
 concept int_ = sint_<T> || uint_<T>;
-
-template <class T>
-concept flt_ = same_<T, float> || same_<T, double>;
 
 template <class T>
 concept num_ = int_<T> || flt_<T>;
