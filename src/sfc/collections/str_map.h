@@ -72,6 +72,27 @@ class StrMap {
     _keys.reserve(add_cnt);
     _vals.reserve(add_cnt);
   }
+
+ public:
+  struct Iter;
+  auto iter() -> Iter {
+    return Iter{{}, _keys.iter(), _vals.iter()};
+  }
+};
+
+template <class T>
+struct StrMap<T>::Iter : iter::Iterator<Tuple<Str, const T&>> {
+  using Item = Tuple<Str, const T&>;
+  StrSet::Iter _keys;
+  slice::Iter<const T> _vals;
+
+ public:
+  auto next() -> Option<Item> {
+    if (_vals.len() == 0) {
+      return None{};
+    }
+    return Item{_keys.next().unwrap(), _vals.next().unwrap()};
+  }
 };
 
 }  // namespace sfc::collections

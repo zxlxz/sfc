@@ -61,7 +61,7 @@ struct StrSet::V16B {
     return data[kLEN - 1] == 0;
   }
 
-  auto len() const -> u32 {
+  auto len() const noexcept -> u32 {
     auto n = kLEN;
     while (n > 0 && data[n - 1] == 0) {
       --n;
@@ -135,6 +135,24 @@ auto StrSet::insert(Str s) -> InsertResult {
   _buf.set_len(old_len + blk_cnt);
 
   return InsertResult{u32(old_len), true};
+}
+
+auto StrSet::iter() const -> Iter {
+  return Iter{{}, _buf.as_slice()};
+}
+
+auto StrSet::Iter::next() -> Option<Str> {
+  if (_buf.is_empty()) {
+    return {};
+  }
+
+  const auto blk_ptr = _buf.ptr();
+  const auto blk_len = 1 + sblk_find_tail(blk_ptr);
+  const auto str_len = (blk_len - 1) * V16B::kLEN + blk_ptr[blk_len - 1].len();
+  const auto res = Str{blk_ptr->data, str_len};
+
+  _buf = _buf[{blk_len, $}];
+  return res;
 }
 
 }  // namespace sfc::collections

@@ -6,11 +6,10 @@ namespace sfc::collections {
 
 class StrSet {
   struct V16B;
-
   List<V16B> _buf;
-  StrSet(List<V16B> buf) noexcept;
 
  public:
+  explicit StrSet(List<V16B> buf) noexcept;
   ~StrSet();
   StrSet(StrSet&&) noexcept;
   StrSet& operator=(StrSet&&) noexcept;
@@ -28,6 +27,17 @@ class StrSet {
     bool inserted;
   };
   auto insert(Str s) -> InsertResult;
+
+ public:
+  struct Iter;
+  auto iter() const -> Iter;
+};
+
+struct StrSet::Iter : iter::Iterator<Str> {
+  Slice<const V16B> _buf;
+
+ public:
+  auto next() -> Option<Str>;
 };
 
 }  // namespace sfc::collections

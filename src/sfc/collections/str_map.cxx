@@ -56,5 +56,19 @@ SFC_TEST(get_mut) {
   sfc::assert_eq(miss.is_some(), false);
 }
 
-}  // namespace sfc::collections::str_map::test
+SFC_TEST(iter) {
+  const Tuple<Str, int> items[] = {{"a", 1}, {"b", 2}};
 
+  auto map = StrMap<int>::new_();
+  for (const auto& [key, val] : items) {
+    map.insert(key, val);
+  }
+
+  map.iter().for_each([&, idx = 0](const auto& kv) mutable {
+    sfc::assert_eq(kv._0, items[idx]._0);
+    sfc::assert_eq(kv._1, items[idx]._1);
+    ++idx;
+  });
+}
+
+}  // namespace sfc::collections::str_map::test

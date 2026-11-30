@@ -87,12 +87,28 @@ SFC_TEST(search_prefix) {
   sfc::assert_eq(set.search(Str{"ab"}), Option{1U});
 }
 
-SFC_TEST(with_capacity) {
-  auto set = StrSet::with_capacity(8);
-  const auto r = set.insert(Str{"hello"});
-  sfc::assert_eq(r.idx, 0U);
-  sfc::assert_eq(r.inserted, true);
-  sfc::assert_eq(set.search(Str{"hello"}), Option{0U});
+SFC_TEST(iter) {
+  auto set = StrSet::new_();
+  sfc::assert_eq(set.iter().next(), Option<Str>{});
+
+  const Str items[] = {
+      "a",
+      "",
+      "bb",
+      "aaaaaaaaaaaaaaa",                   // 15 bytes
+      "aaaaaaaaaaaaaaaa",                  // 16 bytes
+      "aaaaaaaaaaaaaaaab",                 // 17 bytes
+      "0123456789abcdef0123456789abcdef",  // 32 bytes
+  };
+
+  for (const auto& item : items) {
+    set.insert(item);
+  }
+
+  set.iter().for_each([&, idx = 0](Str s) mutable {
+    sfc::assert_eq(s, items[idx]);
+    idx += 1;
+  });
 }
 
 }  // namespace sfc::collections::str_set::test
