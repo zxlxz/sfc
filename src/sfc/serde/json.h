@@ -43,6 +43,7 @@ struct Serializer {
 
   struct SerializeObj;
   auto serialize_obj() -> SerializeObj;
+  auto serialize_map() -> SerializeObj;
 };
 
 struct Serializer::SerializeSeq {
@@ -69,14 +70,17 @@ struct Serializer::SerializeObj {
  public:
   void finish();
 
-  auto serialize_entry(Str key, const auto& val) -> SerializeObj& {
-    this->serialize_key(key);
+  void serialize_key(Str key);
+
+  void serialize_val(const auto& val) {
     Serialize{val}.serialize(_ser);
-    return *this;
   }
 
- private:
-  void serialize_key(Str key);
+  auto serialize_entry(Str key, const auto& val) -> SerializeObj& {
+    this->serialize_key(key);
+    this->serialize_val(val);
+    return *this;
+  }
 };
 
 struct Deserializer {

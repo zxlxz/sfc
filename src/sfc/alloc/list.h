@@ -343,18 +343,20 @@ class [[nodiscard]] List {
   }
 
   // trait: serde::Serialize
-  auto serialize(auto& ser) const {
+  auto serialize(auto&& ser) const {
     const auto v = Slice{_buf.ptr(), _len};
     return v.serialize(ser);
   }
 
   // trait:: serde::Deserialize
-  template <class D, class E = typename D::Error>
-  static auto deserialize(D&& des) -> Result<List, E> {
+  template <trait::class_ D, class E = typename D::Error>
+  static auto deserialize(D& des) -> Result<List, E> {
     auto res = List::new_();
-    _TRY(des.as_seq().template for_each<T>([&](auto val) {
+    auto f = [&](T val) {
       res.push(mem::move(val));
-    }));
+    };
+
+    _TRY(des.as_seq().template for_each<T>(f));
     return res;
   }
 

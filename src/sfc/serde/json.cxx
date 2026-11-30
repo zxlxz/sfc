@@ -95,33 +95,33 @@ SFC_TEST(serde_seq) {
   sfc::assert_eq(json::to_string(Slice{buf, 3}), "[0, 1, 2]");
 
   // des
-  const auto s1 = Str{"[]"};
-  const auto s2 = Str{"[0, 1, 2]"};
-
-  auto res1 = List<int>::deserialize(Deserializer{s1});
-  auto res2 = List<int>::deserialize(Deserializer{s2});
+   auto s1 = Deserializer{"[]"};
+  auto res1 = List<int>::deserialize(s1);
   sfc::assert_eq(res1.is_ok(), true);
-  sfc::assert_eq(res2.is_ok(), true);
   sfc::assert_eq(res1.as_ok()->len(), 0U);
+
+  auto s2 = Deserializer{"[0, 1, 2]"};
+  auto res2 = List<int>::deserialize(s2);
+  sfc::assert_eq(res2.is_ok(), true);
   sfc::assert_eq(res2.as_ok()->len(), 3U);
 }
 
 SFC_TEST(serde_map) {
-  // {"a":1,"b":2}
-  {
-    // auto m = collections::StrMap<int>::new_();
-    // m.insert(String::from("a"), 1);
-    // m.insert(String::from("b"), 2);
-    // sfc::assert_eq(json::to_string(m), "{\"a\": 1, \"b\": 2}");
-  }
+  // ser
+  auto m1 = collections::StrMap<int>::new_();
+  m1.insert(Str{"a"}, 1);
+  m1.insert(Str{"b"}, 2);
+  sfc::assert_eq(json::to_string(m1), "{\"a\": 1, \"b\": 2}");
 
-  {
-    // auto des = Deserializer::from_str("{\"a\":1,\"b\":2}");
-    // auto m = collections::StrMap<int>::deserialize(des).unwrap();
-    // sfc::assert_eq(m.len(), 2U);
-    // sfc::assert_eq(m.get(Str{"a"}), Option{1});
-    // sfc::assert_eq(m.get(Str{"b"}), Option{2});
-  }
+  // des
+  auto s1 = Deserializer{"{\"a\": 1, \"b\": 2}"};
+  auto res1 = collections::StrMap<int>::deserialize(s1);
+  sfc::assert_eq(res1.is_ok(), true);
+
+  const auto& m2 = res1.unwrap_unchecked();
+  sfc::assert_eq(m2.len(), 2U);
+  sfc::assert_eq(m2.get(Str{"a"}), Option{1});
+  sfc::assert_eq(m2.get(Str{"b"}), Option{2});
 }
 
 }  // namespace sfc::serde::json::test

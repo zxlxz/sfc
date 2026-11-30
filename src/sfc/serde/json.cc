@@ -350,6 +350,10 @@ auto Serializer::serialize_obj() -> SerializeObj {
   return SerializeObj{*this};
 }
 
+auto Serializer::serialize_map() -> SerializeObj {
+  return SerializeObj{*this};
+}
+
 void Serializer::SerializeSeq::finish() {
   auto imp = JsonWriter{_ser._out};
   imp.write_seq_finish(_count);
