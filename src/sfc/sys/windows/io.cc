@@ -46,6 +46,7 @@ auto seek(RawFd fd, io::SeekFrom pos) -> io::Result<u64> {
       case io::SeekFrom::Kind::Current: return FILE_CURRENT;
       case io::SeekFrom::Kind::End:     return FILE_END;
     }
+    return FILE_BEGIN;
   }();
 
   const auto old_pos = LARGE_INTEGER{.QuadPart = pos.offset};

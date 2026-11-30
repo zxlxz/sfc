@@ -39,6 +39,7 @@ auto seek(RawFd fd, io::SeekFrom pos) -> io::Result<u64> {
       case io::SeekFrom::Kind::Current: return SEEK_CUR;
       case io::SeekFrom::Kind::End:     return SEEK_END;
     }
+    return SEEK_SET;
   }();
 
   const auto nret = _CVT_R(::lseek(fd, pos.offset, whence));
