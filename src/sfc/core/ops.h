@@ -13,50 +13,22 @@ struct Ints {};
 template <u32... I>
 using Idxs = Ints<u32, I...>;
 
+template <u32 N>
+constexpr auto seq() {
 #if __has_builtin(__make_integer_seq)
-template <u32 N>
-using IdxsFor = __make_integer_seq<Ints, u32, N>;
+  return __make_integer_seq<Ints, decltype(N), N>{};
 #else
-template <u32 N>
-using IdxsFor = Idxs<__integer_pack(N)...>;
+  return Idxs<__integer_pack(N)...>{};
 #endif
+}
 
 template <class>
 struct Fn;
 
-template <class>
-struct FnMut;
-
 template <class R, class... T>
 struct Fn<R(T...)> {
-  using mfn_t = R (*)(const void*, T&&...);
   using pfn_t = R (*)(T...);
-
-  const void* _self;
-  union {
-    pfn_t _pfn;
-    mfn_t _mfn;
-  };
-
-  template <class X>
-  static constexpr auto kOpCall = [](const void* p, T&&... t) -> R { return (*(const X*)p)((T&&)t...); };
-
- public:
-  Fn(pfn_t pf) : _self{nullptr}, _pfn{pf} {}
-
-  template <class X>
-  Fn(const X& x, mfn_t mf = Fn::kOpCall<X>) : _self{&x}, _mfn{mf} {}
-
- public:
-  auto operator()(T... t) const -> R {
-    return _self ? _mfn(_self, (T&&)t...) : _pfn((T&&)t...);
-  }
-};
-
-template <class R, class... T>
-struct FnMut<R(T...)> {
   using mfn_t = R (*)(void*, T&&...);
-  using pfn_t = R (*)(T...);
 
   void* _self;
   union {
@@ -65,13 +37,19 @@ struct FnMut<R(T...)> {
   };
 
   template <class X>
-  static constexpr auto kOpCall = [](void* p, T&&... t) -> R { return (*(X*)p)((T&&)t...); };
-
- public:
-  FnMut(pfn_t pf) : _self{nullptr}, _pfn{pf} {}
+  static constexpr auto kCall = [](void* p, T&&... t) -> R { return (*(const X*)p)((T&&)t...); };
 
   template <class X>
-  FnMut(X& x, mfn_t mf = FnMut::kOpCall<X>) : _self{&x}, _mfn{mf} {}
+  static constexpr auto kCallMut = [](void* p, T&&... t) -> R { return (*(X*)p)((T&&)t...); };
+
+ public:
+  Fn(pfn_t pf) : _self{nullptr}, _pfn{pf} {}
+
+  template <class X>
+  Fn(const X& x, mfn_t mf = Fn::kCall<X>) : _self{const_cast<X*>(&x)}, _mfn{mf} {}
+
+  template <class X>
+  Fn(X& x, mfn_t mf = Fn::kCallMut<X>) : _self{&x}, _mfn{mf} {}
 
  public:
   auto operator()(T... t) const -> R {
