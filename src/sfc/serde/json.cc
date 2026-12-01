@@ -40,7 +40,8 @@ struct SBuf {
   }
 
   void write_val(auto val) {
-    fmt::Formatter{*this}.write_val(val);
+    auto fmter = fmt::Formatter{*this};
+    fmt::Display::fmt(val, fmter);
   }
 };
 

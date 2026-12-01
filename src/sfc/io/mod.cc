@@ -1,4 +1,5 @@
 #include "sfc/io/mod.h"
+#include "sfc/io/buf.h"
 #include "sfc/sys/io.h"
 
 namespace sfc::io {
@@ -62,6 +63,15 @@ auto Write::write_all(Slice<const u8> buf) -> Result<> {
 
 auto Write::write_str(Str buf) -> Result<> {
   return this->write_all(buf.as_bytes());
+}
+
+auto Write::write_fmt(const fmt::Args& args) -> Result<> {
+  u8 buf[256];
+
+  auto imp = io::BufWriter::new_(*this, buf);
+  fmt::Formatter{imp}.write_fmt(args);
+
+  return imp.flush();
 }
 
 auto Seek::seek(SeekFrom pos) -> Result<u64> {

@@ -92,13 +92,13 @@ auto Duration::operator<=>(Duration other) const noexcept -> int {
 void Duration::fmt(fmt::Formatter& f) const {
   const auto secs = this->as_secs_f64();
   if (secs >= 1.0) {
-    f.write_fmt("{.4} s", secs);
+    f.write_fmt({"{.4} s", secs});
   } else if (secs >= 1e-3) {
-    f.write_fmt("{.3} ms", secs * 1e3);
+    f.write_fmt({"{.3} ms", secs * 1e3});
   } else if (secs >= 1e-6) {
-    f.write_fmt("{.3} us", secs * 1e6);
+    f.write_fmt({"{.3} us", secs * 1e6});
   } else {
-    f.write_fmt("{.3} ns", secs * 1e9);
+    f.write_fmt({"{.3} ns", secs * 1e9});
   }
 }
 

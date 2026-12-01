@@ -227,7 +227,7 @@ class Option : OptionStorage<T> {
     if (this->is_none()) {
       f.write_str("None()");
     } else {
-      f.write_fmt("Some({})", _val);
+      f.write_fmt({"Some({})", _val});
     }
   }
 };
@@ -349,7 +349,7 @@ class Option<T&> : OptionStorage<T&> {
     if (!this->is_some()) {
       f.write_str("None()");
     } else {
-      f.write_fmt("Some({})", *_ptr);
+      f.write_fmt({"Some({})", *_ptr});
     }
   }
 };

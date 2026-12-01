@@ -2,6 +2,7 @@
 
 #include "sfc/core/ptr.h"
 #include "sfc/core/option.h"
+#include "sfc/core/fmt.h"
 
 namespace sfc::variant {
 
@@ -132,7 +133,7 @@ class Variant {
   }
 
   void fmt(auto& f) const {
-    this->map([&](const auto& x) { f.write_val(x); });
+    this->map([&](const auto& x) { fmt::Display::fmt(x, f); });
   }
 
  private:

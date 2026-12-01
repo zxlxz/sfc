@@ -92,9 +92,9 @@ class GTest {
     const auto fun = _inn->func_name();
 
     if (mod.is_empty()) {
-      f.write_fmt("{}", fun);
+      f.write_fmt({"{}", fun});
     } else {
-      f.write_fmt("{}.{}", mod, fun);
+      f.write_fmt({"{}.{}", mod, fun});
     }
   }
 
@@ -335,14 +335,14 @@ void list_xml(auto& out) {
   const auto total_cnt = app.total_count();
 
   out.write_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-  out.write_fmt("<testsuites tests=\"{}\" name=\"AllTests\">\n", total_cnt);
+  out.write_fmt({"<testsuites tests=\"{}\" name=\"AllTests\">\n", total_cnt});
   for (const auto& suite : app.suites()) {
     const auto tests = suite.tests();
-    out.write_fmt("  <testsuite name=\"{}\" tests=\"{}\">\n", suite.name(), tests.len());
+    out.write_fmt({"  <testsuite name=\"{}\" tests=\"{}\">\n", suite.name(), tests.len()});
     for (auto& test : tests) {
       const auto name = test.test_name();
       const auto loc = test.location();
-      out.write_fmt("    <testcase name=\"{}\" file=\"{}\" line=\"{}\"/>\n", name, loc.file, loc.line);
+      out.write_fmt({"    <testcase name=\"{}\" file=\"{}\" line=\"{}\"/>\n", name, loc.file, loc.line});
     }
     out.write_str("  </testsuite>\n");
   }

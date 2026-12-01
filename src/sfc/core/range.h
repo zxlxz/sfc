@@ -61,9 +61,9 @@ struct Range {
   // trait: fmt::Display
   void fmt(auto& f) const {
     if (_end == num::Int<T>::MAX) {
-      f.write_fmt("{}..$", _start);
+      f.write_fmt({"{}..$", _start});
     } else {
-      f.write_fmt("{}..{}", _start, _end);
+      f.write_fmt({"{}..{}", _start, _end});
     }
   }
 

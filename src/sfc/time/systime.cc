@@ -64,7 +64,7 @@ auto SystemTime::operator-(SystemTime other) const noexcept -> Duration {
 }
 
 void SystemTime::fmt(fmt::Formatter& f) const {
-  f.write_fmt("{}us", _micros);
+  f.write_fmt({"{}us", _micros});
 }
 
 }  // namespace sfc::time

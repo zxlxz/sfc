@@ -12,7 +12,7 @@ struct Ok {
   T _ok{};
 
   void fmt(auto& f) const {
-    f.write_fmt("Ok{}", _ok);
+    f.write_fmt({"Ok{}", _ok});
   }
 };
 
@@ -21,7 +21,7 @@ struct Err {
   E _err{};
 
   void fmt(auto& f) const {
-    f.write_fmt("Err{}", _err);
+    f.write_fmt({"Err{}", _err});
   }
 };
 
@@ -245,9 +245,9 @@ class [[nodiscard]] Result : ResultStorage<T, E> {
   // trait: fmt::Display
   void fmt(auto& f) const {
     if (this->is_ok()) {
-      f.write_fmt("Ok({})", _ok);
+      f.write_fmt({"Ok({})", _ok});
     } else {
-      f.write_fmt("Err({})", _err);
+      f.write_fmt({"Err({})", _err});
     }
   }
 };
@@ -365,9 +365,9 @@ class [[nodiscard]] Result<T&, E> : ResultStorage<T&, E> {
   // trait: fmt::Display
   void fmt(auto& f) const {
     if (this->is_ok()) {
-      f.write_fmt("Ok({})", _ok);
+      f.write_fmt({"Ok({})", _ok});
     } else {
-      f.write_fmt("Err({})", _err);
+      f.write_fmt({"Err({})", _err});
     }
   }
 };

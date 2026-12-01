@@ -8,7 +8,7 @@ namespace sfc::panic {
 class PanicError {};
 
 void SourceLoc::fmt(fmt::Formatter& f) const {
-  f.write_fmt("{}:{}", Str::from_cstr(file), line);
+  f.write_fmt({"{}:{}", Str::from_cstr(file), line});
 }
 
 void panic_fmt(const fmt::Args& args, const SourceLoc& loc) {
@@ -28,12 +28,12 @@ void panic_fmt(const fmt::Args& args, const SourceLoc& loc) {
 
   auto buf = Buf{};
   auto fmter = fmt::Formatter{buf};
-  fmter.write_fmt("thread panicked at {}\n{}\n", loc, args);
+  fmter.write_fmt({"thread panicked at {}\n{}\n", loc, args});
 
   auto bt = sys::Backtrace::capture();
   for (auto idx : Range{bt.len()}) {
     auto frame = bt.frame(idx);
-    fmter.write_fmt(" {2}: {}\n", idx, frame.func);
+    fmter.write_fmt({" {2}: {}\n", idx, frame.func});
   }
 
   auto sys_out = sys::Stderr();

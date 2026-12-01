@@ -46,7 +46,7 @@ auto Instant::operator-(Instant other) const noexcept -> Duration {
 }
 
 void Instant::fmt(fmt::Formatter& f) const {
-  f.write_fmt("{}ns", _nanos);
+  f.write_fmt({"{}ns", _nanos});
 }
 
 }  // namespace sfc::time

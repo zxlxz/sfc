@@ -6,6 +6,12 @@
 
 namespace sfc::fmt {
 
+class Formatter;
+
+struct Display {
+  static void fmt(const auto& self, auto& f);
+};
+
 struct Spec {
   char _fill = 0;
   char _align = 0;  // [<>^=]
@@ -144,19 +150,20 @@ struct Fmts {
 };
 
 struct Args {
-  static constexpr auto kMaxLen = 16U;
+  static constexpr u32 kMaxLen = 16U;
+  using Func = void (*)(const void* self, Formatter& fmt);
 
   const Fmts& _fmts;
+  const Func* _func;
   const void* _args[kMaxLen] = {};
-  void (*_fmt)(const Args& self, Formatter& f);
 
  public:
   Args(const Fmts& fmts, const auto&... args);
   Args(const Args&) = delete;
 
  public:
-  void fmt(Formatter& f) const {
-    _fmt(*this, f);
+  void fmt(auto& f) const {
+    f.write_fmt(*this);
   }
 };
 

@@ -293,105 +293,6 @@ void Write::write_str(Str s) {
   _vtbl.write_str(ptr, s);
 }
 
-void Debug::fmt(bool val, Formatter& f) {
-  f.write_str(val ? Str{"true"} : Str{"false"});
-}
-
-void Debug::fmt(char val, Formatter& f) {
-  f.write_char(val);
-}
-
-void Debug::fmt(char16_t val, Formatter& f) {
-  const auto cp = chr::encode_utf8(val);
-  f.write_str(Str::from_utf8({cp.data, cp.len}));
-}
-
-void Debug::fmt(char32_t val, Formatter& f) {
-  const auto cp = chr::encode_utf8(val);
-  f.write_str(Str::from_utf8({cp.data, cp.len}));
-}
-
-void Debug::fmt(unsigned int val, Formatter& f) {
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_u64(val, f.type());
-  f.pad_num(false, s);
-}
-
-void Debug::fmt(unsigned long val, Formatter& f) {
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_u64(val, f.type());
-  f.pad_num(false, s);
-}
-
-void Debug::fmt(unsigned long long val, Formatter& f) {
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_u64(val, f.type());
-  f.pad_num(false, s);
-}
-
-void Debug::fmt(int val, Formatter& f) {
-  const auto uval = num::unsigned_abs(val);
-
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_u64(uval, f.type());
-  f.pad_num(val < 0, s);
-}
-
-void Debug::fmt(long val, Formatter& f) {
-  const auto uval = num::unsigned_abs(val);
-
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_u64(uval, f.type());
-  f.pad_num(val < 0, s);
-}
-
-void Debug::fmt(long long val, Formatter& f) {
-  const auto uval = num::unsigned_abs(val);
-
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_u64(uval, f.type());
-  f.pad_num(val < 0, s);
-}
-
-void Debug::fmt(float val, Formatter& f) {
-  constexpr u32 DEFAULT_PRECISION = 4U;
-  const auto prec = f.precision().unwrap_or(DEFAULT_PRECISION);
-
-  const auto uval = val < 0 ? -val : val;
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_flt(uval, prec, f.type());
-  f.pad_num(val < 0, s);
-}
-
-void Debug::fmt(double val, Formatter& f) {
-  constexpr u32 DEFAULT_PRECISION = 6U;
-  const auto prec = f.precision().unwrap_or(DEFAULT_PRECISION);
-
-  const auto uval = val < 0 ? -val : val;
-
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_flt(uval, prec, f.type());
-  f.pad_num(val < 0, s);
-}
-
-void Debug::fmt([[maybe_unused]] decltype(nullptr) val, Formatter& f) {
-  f.write_str("nullptr");
-}
-
-void Debug::fmt(const void* val, Formatter& f) {
-  const auto type = f.type();
-  const auto uval = __builtin_bit_cast(usize, val);
-
-  auto buf = detail::RevBuf{};
-  const auto s = buf.write_ptr(uval, type);
-  f.write_str(s);
-}
-
-void Debug::fmt(const char* val, Formatter& f) {
-  const auto s = Str::from_cstr(val);
-  s.fmt(f);
-}
-
 auto Formatter::spec() const -> Spec {
   return _spec;
 }
@@ -414,19 +315,16 @@ auto Formatter::depth() const -> u32 {
   return _depth;
 }
 
-auto Formatter::write_str(Str s) -> Formatter& {
-  if (s._len != 0) {
-    _out.write_str(s);
-  }
-  return *this;
+void Formatter::write_str(Str s) {
+  if (s._len == 0) return;
+  _out.write_str(s);
 }
 
-auto Formatter::write_char(char c) -> Formatter& {
+void Formatter::write_char(char c) {
   _out.write_str({&c, 1});
-  return *this;
 }
 
-auto Formatter::write_pad(char c, usize n) -> Formatter& {
+void Formatter::write_pad(char c, usize n) {
   constexpr u32 BUF_LEN = 16;
   char buf[BUF_LEN] = {c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c};
 
@@ -435,7 +333,6 @@ auto Formatter::write_pad(char c, usize n) -> Formatter& {
     this->write_str({buf, chunk});
     rem -= chunk;
   }
-  return *this;
 }
 
 void Formatter::pad(Str s) {
@@ -520,7 +417,7 @@ auto Formatter::debug_struct(Str name) -> DebugStruct {
   return DebugStruct{*this};
 }
 
-auto Formatter::Block::item(Str begin) -> Formatter& {
+void Formatter::Block::entry(Str begin) {
   const auto is_pretty = _fmt._spec._alt == '#';
 
   if (_fields == 0) {
@@ -545,14 +442,13 @@ auto Formatter::Block::item(Str begin) -> Formatter& {
   }
 
   _fields += 1;
-
-  return _fmt;
 }
 
 void Formatter::Block::indent() {
-  constexpr u32 TAB_SIZE = 2U;
-  const auto indent_len = _fmt._depth * TAB_SIZE;
-  _fmt.write_pad(' ', indent_len);
+  constexpr u32 kTabSize = 2U;
+
+  const auto space_count = _fmt._depth * kTabSize;
+  _fmt.write_pad(' ', space_count);
 }
 
 void Formatter::Block::finish(Str begin, Str end) {
@@ -572,19 +468,182 @@ void Formatter::Block::finish(Str begin, Str end) {
   _fmt.write_str(end);
 }
 
-auto DebugMap::key(Str key) -> DebugMap& {
-  auto& fmter = _blk.item("{");
-  fmter.write_str("\"");
-  fmter.write_str(key);
-  fmter.write_str("\": ");
-  return *this;
+void Formatter::DebugMap::key(Str key) {
+  _blk.entry("{");
+  _blk._fmt.write_str("\"");
+  _blk._fmt.write_str(key);
+  _blk._fmt.write_str("\": ");
 }
 
-auto DebugStruct::key(Str key) -> DebugStruct& {
-  auto& fmter = _blk.item("{");
-  fmter.write_str(key);
-  fmter.write_str(": ");
-  return *this;
+void Formatter::DebugStruct::key(Str key) {
+  _blk.entry("{");
+  _blk._fmt.write_str(key);
+  _blk._fmt.write_str(": ");
+}
+
+// Debug: bool
+void Debug::fmt(bool self, Formatter& f) {
+  const auto s = self ? Str{"true"} : Str{"false"};
+  f.write_str(s);
+}
+
+// Debug: char
+void Debug::fmt(char self, Formatter& f) {
+  f.write_char(self);
+}
+
+// Debug: char16_t
+void Debug::fmt(char16_t self, Formatter& f) {
+  const auto cp = chr::encode_utf8(self);
+  const auto s = Str::from_utf8({cp.data, cp.len});
+  f.write_str(s);
+}
+
+// Debug: char32_t
+void Debug::fmt(char32_t self, Formatter& f) {
+  const auto cp = chr::encode_utf8(self);
+  const auto s = Str::from_utf8({cp.data, cp.len});
+  f.write_str(s);
+}
+
+// Debug: unsigned char
+void Debug::fmt(unsigned char self, Formatter& f) {
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(self, f.type());
+  f.pad_num(false, s);
+}
+
+// Debug: signed char
+void Debug::fmt(signed char self, Formatter& f) {
+  const auto uval = num::unsigned_abs(self);
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(uval, f.type());
+  f.pad_num(self < 0, s);
+}
+
+// Debug: short
+void Debug::fmt(short self, Formatter& f) {
+  const auto uval = num::unsigned_abs(self);
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(uval, f.type());
+  f.pad_num(self < 0, s);
+}
+
+// Debug: unsigned short
+void Debug::fmt(unsigned short self, Formatter& f) {
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(self, f.type());
+  f.pad_num(false, s);
+}
+
+// Debug: int
+void Debug::fmt(int self, Formatter& f) {
+  const auto uval = num::unsigned_abs(self);
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(uval, f.type());
+  f.pad_num(self < 0, s);
+}
+
+// Debug: unsigned int
+void Debug::fmt(unsigned int self, Formatter& f) {
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(self, f.type());
+  f.pad_num(false, s);
+}
+
+// Debug: long
+void Debug::fmt(long self, Formatter& f) {
+  const auto uval = num::unsigned_abs(self);
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(uval, f.type());
+  f.pad_num(self < 0, s);
+}
+
+// Debug: unsigned long
+void Debug::fmt(unsigned long self, Formatter& f) {
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(self, f.type());
+  f.pad_num(false, s);
+}
+
+// Debug: unsigned long long
+void Debug::fmt(unsigned long long self, Formatter& f) {
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(self, f.type());
+  f.pad_num(false, s);
+}
+
+// Debug: long long
+void Debug::fmt(long long self, Formatter& f) {
+  const auto uval = num::unsigned_abs(self);
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_u64(uval, f.type());
+  f.pad_num(self < 0, s);
+}
+
+// Debug: float
+void Debug::fmt(float self, Formatter& f) {
+  constexpr u32 kDefaultPrecision = 4U;
+  const auto prec = f.precision().unwrap_or(kDefaultPrecision);
+  const auto uval = self < 0 ? -self : self;
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_flt(uval, prec, f.type());
+  f.pad_num(self < 0, s);
+}
+
+// Debug: double
+void Debug::fmt(double self, Formatter& f) {
+  constexpr u32 kDefaultPrecision = 6U;
+  const auto prec = f.precision().unwrap_or(kDefaultPrecision);
+  const auto uval = self < 0 ? -self : self;
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_flt(uval, prec, f.type());
+  f.pad_num(self < 0, s);
+}
+
+// Debug: const decltype(nullptr)
+void Debug::fmt([[maybe_unused]] nullptr_t self, Formatter& f) {
+  f.write_str("nullptr");
+}
+
+// Debug: const void*
+void Debug::fmt(const void* self, Formatter& f) {
+  const auto type = f.type();
+  const auto uval = __builtin_bit_cast(usize, self);
+
+  auto buf = detail::RevBuf{};
+  const auto s = buf.write_ptr(uval, type);
+  f.write_str(s);
+}
+
+// Debug: const char*
+void Debug::fmt(const char* self, Formatter& f) {
+  f.pad(self);
+}
+
+void Formatter::write_fmt(const Args& args) {
+  const auto spec = _spec;
+
+  for (u32 i = 0; i < args._fmts._len; ++i) {
+    const auto xarg = args._args[i];
+    const auto func = args._func[i];
+    const auto [fill, spec] = args._fmts._vals[i];
+
+    this->_spec = spec;
+    this->write_str({fill._ptr, fill._len});
+    func(xarg, *this);
+  }
+
+  const auto tail = args._fmts._tail;
+  this->write_str({tail._ptr, tail._len});
+  this->_spec = spec;
 }
 
 }  // namespace sfc::fmt

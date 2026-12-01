@@ -13,14 +13,13 @@ struct Ints {};
 template <u32... I>
 using Idxs = Ints<u32, I...>;
 
-template <u32 N>
-constexpr auto seq() {
 #if __has_builtin(__make_integer_seq)
-  return __make_integer_seq<Ints, decltype(N), N>{};
+template <u32 N>
+using seq_t = __make_integer_seq<Ints, decltype(N), N>;
 #else
-  return Idxs<__integer_pack(N)...>{};
+template <u32 N>
+using seq_t = Idxs<__integer_pack(N)...>;
 #endif
-}
 
 template <class>
 struct Fn;

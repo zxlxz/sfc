@@ -35,6 +35,8 @@ using f64 = double;
 
 using cstr_t = const char*;
 
+using nullptr_t = decltype(nullptr);
+
 struct Unit {
   auto operator==(const Unit&) const noexcept {
     return true;
