@@ -106,26 +106,6 @@ struct Slice<const T> {
   }
 
  public:
-  auto contains(const T& x) const noexcept -> bool {
-    for (auto i = 0UL; i < _len; ++i) {
-      if (_ptr[i] == x) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  auto starts_with(Slice<const T> needle) const noexcept -> bool {
-    if (_len < needle._len) return false;
-    return needle == Slice{_ptr, needle._len};
-  }
-
-  auto ends_with(Slice<const T> needle) const -> bool {
-    if (_len < needle._len) return false;
-    return needle == Slice{_ptr + _len - needle._len, needle._len};
-  }
-
- public:
   auto iter() const noexcept -> Iter<const T> {
     return {_ptr, _len};
   }
@@ -145,16 +125,7 @@ struct Slice<const T> {
   }
 
   // trait: io::Read
-  auto read(Slice<T> buf) noexcept -> io::Result<usize> {
-    if (buf._len == 0 || _len == 0) {
-      return usize{0};
-    }
-    const auto amt = _len < buf._len ? _len : buf._len;
-    ptr::copy_nonoverlapping(_ptr, buf._ptr, amt);
-    _ptr += amt;
-    _len -= amt;
-    return usize{amt};
-  }
+  auto read(Slice<u8> buf) noexcept -> io::Result<usize> requires(trait::same_<T, u8>);
 
   // trait: serde::Serialize
   void serialize(auto& ser) const {
@@ -166,6 +137,16 @@ struct Slice<const T> {
   }
 
  public:
+  // trait: ranged-for
+  friend auto begin(Slice self) -> const T* {
+    return self._ptr;
+  }
+
+  // trait: ranged-for
+  friend auto end(Slice self) -> const T* {
+    return self._ptr + self._len;
+  }
+
   // trait: ops::Eq
   auto operator==(Slice other) const noexcept -> bool {
     if (_len != other._len) return false;
@@ -175,14 +156,21 @@ struct Slice<const T> {
     return true;
   }
 
-  // trait: ranged-for
-  friend auto begin(Slice self) -> const T* {
-    return self._ptr;
+  auto contains(const T& val) const noexcept -> bool {
+    for (const auto& x : *this) {
+      if (x == val) return true;
+    }
+    return false;
   }
 
-  // trait: ranged-for
-  friend auto end(Slice self) -> const T* {
-    return self._ptr + self._len;
+  auto starts_with(Slice<const T> needle) const noexcept -> bool {
+    if (_len < needle._len) return false;
+    return needle == Slice{_ptr, needle._len};
+  }
+
+  auto ends_with(Slice<const T> needle) const -> bool {
+    if (_len < needle._len) return false;
+    return needle == Slice{_ptr + _len - needle._len, needle._len};
   }
 };
 
@@ -282,12 +270,8 @@ struct Slice {
   }
 
   void fill(T val) noexcept {
-    if constexpr (sizeof(T) == 1) {
-      ptr::write_bytes(_ptr, val, _len);
-    } else {
-      for (auto p = _ptr, e = p + _len; p != e; ++p) {
-        *p = val;
-      }
+    for (auto& x : *this) {
+      x = val;
     }
   }
 
@@ -295,26 +279,6 @@ struct Slice {
     static_assert(__is_trivially_copyable(T));
     sfc::assert_(_len == src._len, "Slice::copy_from_slice: self.len(={}) != src.len(={})", _len, src._len);
     ptr::copy_nonoverlapping(src._ptr, _ptr, _len);
-  }
-
- public:
-  auto contains(const T& x) const noexcept -> bool {
-    for (auto i = 0UL; i < _len; ++i) {
-      if (_ptr[i] == x) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  auto starts_with(Slice<const T> needle) const noexcept -> bool {
-    if (_len < needle._len) return false;
-    return needle == Slice{_ptr, needle._len};
-  }
-
-  auto ends_with(Slice<const T> needle) const -> bool {
-    if (_len < needle._len) return false;
-    return needle == Slice{_ptr + _len - needle._len, needle._len};
   }
 
  public:
@@ -349,33 +313,13 @@ struct Slice {
   }
 
   // trait: io::Read
-  auto read(Slice buf) noexcept -> io::Result<usize> {
-    if (buf._len == 0) {
-      return usize{0};
-    }
-    const auto amt = _len < buf._len ? _len : buf._len;
-    ptr::copy_nonoverlapping<T>(_ptr, buf._ptr, amt);
-    _ptr += amt;
-    _len -= amt;
-    return usize{amt};
-  }
+  auto read(Slice<u8> buf) noexcept -> io::Result<usize> requires(trait::same_<T, u8>);
 
   // trait: io::Write
-  auto write(Slice<const T> buf) noexcept -> io::Result<usize> {
-    if (buf._len == 0) {
-      return usize{0};
-    }
-    const auto amt = _len < buf._len ? _len : buf._len;
-    ptr::copy_nonoverlapping<T>(buf._ptr, _ptr, amt);
-    _ptr += amt;
-    _len -= amt;
-    return usize{amt};
-  }
+  auto write(Slice<const u8> buf) noexcept -> io::Result<usize> requires(trait::same_<T, u8>);
 
   // trait: io::Write
-  auto flush() noexcept -> io::Result<> {
-    return result::Ok{};
-  }
+  auto flush() noexcept -> io::Result<> requires(trait::same_<T, u8>);
 
   // trait: serde::Serialize
   void serialize(auto& ser) const {
@@ -387,6 +331,16 @@ struct Slice {
   }
 
  public:
+  // trait: ranged-for
+  friend auto begin(Slice self) -> T* {
+    return self._ptr;
+  }
+
+  // trait: ranged-for
+  friend auto end(Slice self) -> T* {
+    return self._ptr + self._len;
+  }
+
   // trait: ops::Eq
   auto operator==(Slice other) const noexcept -> bool {
     if (_len != other._len) return false;
@@ -396,14 +350,21 @@ struct Slice {
     return true;
   }
 
-  // trait: ranged-for
-  friend auto begin(Slice self) -> T* {
-    return self._ptr;
+  auto contains(const T& val) const noexcept -> bool {
+    for (const auto& x : *this) {
+      if (x == val) return true;
+    }
+    return false;
   }
 
-  // trait: ranged-for
-  friend auto end(Slice self) -> T* {
-    return self._ptr + self._len;
+  auto starts_with(Slice<const T> needle) const noexcept -> bool {
+    if (_len < needle._len) return false;
+    return needle == Slice{_ptr, needle._len};
+  }
+
+  auto ends_with(Slice<const T> needle) const -> bool {
+    if (_len < needle._len) return false;
+    return needle == Slice{_ptr + _len - needle._len, needle._len};
   }
 };
 
