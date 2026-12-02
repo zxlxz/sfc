@@ -45,7 +45,7 @@ struct Range {
  public:
   constexpr Range(T end) : _start{0}, _end{end} {}
   constexpr Range(T start, T end) : _start{start}, _end{end} {}
-  constexpr Range(T start, End) : _start{start}, _end{num::Int<T>::MAX} {}
+  constexpr Range(T start, End) : _start{start}, _end{num::max_value<T>()} {}
 
   constexpr auto wrap(T len) const noexcept -> Range {
     const auto end = _end < len ? _end : len;
@@ -60,11 +60,7 @@ struct Range {
  public:
   // trait: fmt::Display
   void fmt(auto& f) const {
-    if (_end == num::Int<T>::MAX) {
-      f.write_fmt({"{}..$", _start});
-    } else {
-      f.write_fmt({"{}..{}", _start, _end});
-    }
+    f.write_fmt({"{}..{}", _start, _end});
   }
 
  public:

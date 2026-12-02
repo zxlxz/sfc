@@ -4,147 +4,125 @@
 
 namespace sfc::num {
 
+template <u32 N>
+struct SInt;
+
+template <u32 N>
+struct UInt;
+
+using I8 = SInt<8>;
+using I16 = SInt<16>;
+using I32 = SInt<32>;
+using I64 = SInt<64>;
+
+using U8 = UInt<8>;
+using U16 = UInt<16>;
+using U32 = UInt<32>;
+using U64 = UInt<64>;
+
+template <>
+struct SInt<8> {
+  using Type = i8;
+  static constexpr Type MAX = 0x7F;
+  static constexpr Type MIN = -0x80;
+};
+
+template <>
+struct SInt<16> {
+  using Type = i16;
+  static constexpr Type MAX = 0x7FFF;
+  static constexpr Type MIN = ~MAX;
+};
+
+template <>
+struct SInt<32> {
+  using Type = i32;
+  static constexpr Type MAX = 0x7FFFFFFF;
+  static constexpr Type MIN = ~MAX;
+};
+
+template <>
+struct SInt<64> {
+  using Type = i64;
+  static constexpr Type MAX = 0x7FFFFFFFFFFFFFFF;
+  static constexpr Type MIN = ~MAX;
+};
+
+template <>
+struct UInt<8> {
+  using Type = u8;
+  static constexpr Type MAX = 0xFF;
+  static constexpr Type MIN = 0;
+};
+
+template <>
+struct UInt<16> {
+  using Type = u16;
+  static constexpr Type MAX = 0xFFFF;
+  static constexpr Type MIN = 0;
+};
+
+template <>
+struct UInt<32> {
+  using Type = u32;
+  static constexpr Type MAX = 0xFFFFFFFF;
+  static constexpr Type MIN = 0;
+};
+
+template <>
+struct UInt<64> {
+  using Type = u64;
+  static constexpr Type MAX = 0xFFFFFFFFFFFFFFFF;
+  static constexpr Type MIN = 0;
+};
+
 template <trait::int_ T>
-struct Int;
-
-template <trait::flt_ T>
-struct Float;
-
-template <>
-struct Int<unsigned char> {
-  using UInt = unsigned char;
-  using SInt = signed char;
-  static constexpr UInt MAX = 0xFF;
-  static constexpr UInt MIN = 0;
-};
-
-template <>
-struct Int<unsigned short> {
-  using UInt = unsigned short;
-  using SInt = short;
-  static constexpr UInt MAX = 0xFFFF;
-  static constexpr UInt MIN = 0;
-};
-
-template <>
-struct Int<unsigned int> {
-  using UInt = unsigned int;
-  using SInt = int;
-  static constexpr UInt MAX = 0xFFFFFFFF;
-  static constexpr UInt MIN = 0;
-};
-
-template <>
-struct Int<unsigned long> {
-  using UInt = unsigned long;
-  using SInt = long;
-#ifdef _WIN32
-  static constexpr UInt MAX = 0xFFFFFFFF;
-#else
-  static constexpr UInt MAX = 0xFFFFFFFFFFFFFFFF;
-#endif
-  static constexpr UInt MIN = 0;
-};
-
-template <>
-struct Int<unsigned long long> {
-  using UInt = unsigned long long;
-  using SInt = long long;
-  static constexpr UInt MAX = 0xFFFFFFFFFFFFFFFF;
-  static constexpr UInt MIN = 0;
-};
-
-template <>
-struct Int<signed char> {
-  using UInt = unsigned char;
-  using SInt = signed char;
-  static constexpr SInt MAX = +0x7F;
-  static constexpr SInt MIN = -0x80;
-};
-
-template <>
-struct Int<short> {
-  using UInt = unsigned short;
-  using SInt = short;
-  static constexpr SInt MAX = +0x7FFF;
-  static constexpr SInt MIN = -0x8000;
-};
-
-template <>
-struct Int<int> {
-  using UInt = unsigned int;
-  using SInt = int;
-  static constexpr SInt MAX = +0x7FFFFFFF;
-  static constexpr SInt MIN = -0x7FFFFFFF - 1;
-};
-
-template <>
-struct Int<long> {
-  using UInt = unsigned long;
-  using SInt = long;
-#ifdef _WIN32
-  static constexpr SInt MAX = +0x7FFFFFFF;
-  static constexpr SInt MIN = -MAX - 1;
-#else
-  static constexpr SInt MAX = +0x7FFFFFFFFFFFFFFF;
-  static constexpr SInt MIN = -0x7FFFFFFFFFFFFFFF - 1;
-#endif
-};
-
-template <>
-struct Int<long long> {
-  using UInt = unsigned long long;
-  using SInt = long long;
-  static constexpr SInt MAX = +0x7FFFFFFFFFFFFFFF;
-  static constexpr SInt MIN = -0x7FFFFFFFFFFFFFFF - 1;
-};
-
-using I8 = num::Int<i8>;
-using I16 = num::Int<i16>;
-using I32 = num::Int<i32>;
-using I64 = num::Int<i64>;
-
-using U8 = num::Int<u8>;
-using U16 = num::Int<u16>;
-using U32 = num::Int<u32>;
-using U64 = num::Int<u64>;
-
-template <trait::uint_ T, class S = num::Int<T>::SInt>
-constexpr auto cast_signed(T x) -> S {
-  return __builtin_bit_cast(S, x);
-}
-
-template <trait::sint_ T, class U = num::Int<T>::UInt>
-constexpr auto cast_unsigned(T x) -> U {
-  return __builtin_bit_cast(U, x);
-}
-
-template <trait::sint_ T, class U = num::Int<T>::UInt>
-constexpr auto unsigned_abs(T x) -> U {
-  if (x >= 0) return __builtin_bit_cast(U, x);
-  return U{0} - __builtin_bit_cast(U, x);
+constexpr auto max_value() -> T {
+  if constexpr (trait::uint_<T>) return UInt<sizeof(T) * 8>::MAX;
+  if constexpr (trait::sint_<T>) return SInt<sizeof(T) * 8>::MAX;
 }
 
 template <trait::int_ T>
-constexpr auto saturating_add(T a, T b) -> T {
-  auto c = T{0};
-  const auto x = __builtin_add_overflow(a, b, &c);
-  return x ? num::Int<T>::MAX : c;
+constexpr auto min_value() -> T {
+  if constexpr (trait::uint_<T>) return UInt<sizeof(T) * 8>::MIN;
+  if constexpr (trait::sint_<T>) return SInt<sizeof(T) * 8>::MIN;
 }
 
-template <trait::int_ T>
-constexpr auto saturating_sub(T a, T b) -> T {
-  auto c = T{0};
-  const auto x = __builtin_sub_overflow(a, b, &c);
-  return x ? num::Int<T>::MIN : c;
+template <trait::uint_ U>
+constexpr auto cast_signed(U x) {
+  using I = num::SInt<sizeof(U) * 8>::Type;
+  return (I)x;
 }
 
-template <u32 N, trait::int_ T>
-constexpr auto align_up(T value) -> T {
-  static_assert(N > 0 && (N & (N - 1)) == 0);
+template <trait::sint_ I>
+constexpr auto cast_unsigned(I x) {
+  using U = num::UInt<sizeof(I) * 8>::Type;
+  return (U)x;
+}
 
-  const auto mask = static_cast<T>(N - 1);
-  return T((value + mask) & ~mask);
+template <trait::sint_ I>
+constexpr auto unsigned_abs(I x) {
+  using U = num::UInt<sizeof(I) * 8>::Type;
+  return x >= 0 ? (U)x : U(0 - (U)x);
+}
+
+template <trait::int_ T, trait::int_ F>
+constexpr auto saturating_cast(F x) -> T {
+  static_assert(trait::uint_<T> == trait::uint_<F>);  // same signedness
+  constexpr T kMax = num::max_value<T>();
+  constexpr T kMin = num::min_value<T>();
+  return x > kMax ? kMax : x < kMin ? kMin : T(x);
+}
+
+template <trait::uint_ U>
+constexpr auto saturating_add(U a, U b) -> U {
+  constexpr U kMax = num::max_value<U>();
+  return kMax - a < b ? kMax : a + b;
+}
+
+template <trait::uint_ U>
+constexpr auto saturating_sub(U a, U b) -> U {
+  return a < b ? U{0} : a - b;
 }
 
 template <trait::flt_ T>
@@ -178,17 +156,3 @@ auto fmax(T a, T b) -> T {
 }
 
 }  // namespace sfc::num
-
-namespace sfc {
-using num::Int;
-
-using num::U8;
-using num::U16;
-using num::U32;
-using num::U64;
-
-using num::I8;
-using num::I16;
-using num::I32;
-using num::I64;
-}  // namespace sfc

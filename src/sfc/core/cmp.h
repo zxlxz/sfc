@@ -2,14 +2,6 @@
 
 #include "sfc/core/trait.h"
 
-#ifdef min
-#undef min
-#endif
-
-#ifdef max
-#undef max
-#endif
-
 namespace sfc::cmp {
 
 template <class T>

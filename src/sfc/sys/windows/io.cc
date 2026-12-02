@@ -20,7 +20,7 @@ auto close(RawFd fd) -> io::Result<> {
 
 auto read(RawFd fd, Slice<u8> buf) -> io::Result<usize> {
   const auto buf_ptr = buf._ptr;
-  const auto buf_len = u32(cmp::min(buf._len, U32::MAX));
+  const auto buf_len = num::saturating_cast<u32>(buf._len);
 
   auto nread = 0UL;
   _CVT_R(::ReadFile(fd, buf_ptr, buf_len, &nread, nullptr));
@@ -29,7 +29,7 @@ auto read(RawFd fd, Slice<u8> buf) -> io::Result<usize> {
 
 auto write(RawFd fd, Slice<const u8> buf) -> io::Result<usize> {
   const auto buf_ptr = buf._ptr;
-  const auto buf_len = u32(cmp::min(buf._len, U32::MAX));
+  const auto buf_len = num::saturating_cast<u32>(buf._len);
 
   auto nwrite = 0UL;
   _CVT_R(::WriteFile(fd, buf_ptr, buf_len, &nwrite, nullptr));

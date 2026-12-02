@@ -146,7 +146,7 @@ struct RevBuf {
   }
 
   auto write_flt(f64 val, u32 precision, char type) -> Str {
-    constexpr auto MAX_UVAL = f64(num::Int<u64>::MAX);
+    constexpr auto MAX_UVAL = f64(num::U64::MAX);
 
     if (__builtin_isnan(val)) {
       return "NaN";

@@ -10,7 +10,7 @@ SFC_TEST(range) {
 
   const auto r2 = Range{5U, End{}};
   sfc::assert_eq(r2._start, 5U);
-  sfc::assert_eq(r2._end, num::Int<u32>::MAX);
+  sfc::assert_eq(r2._end, num::max_value<u32>());
 }
 
 SFC_TEST(range_wrap) {
@@ -30,7 +30,7 @@ SFC_TEST(range_fmt) {
   sfc::assert_eq(string::format("{}", r), "0..10");
 
   const auto r2 = Range{5U, $};
-  sfc::assert_eq(string::format("{}", r2), "5..$");
+  sfc::assert_eq(string::format("{}", r2), "5..4294967295");
 }
 
 SFC_TEST(range_for) {
@@ -41,4 +41,4 @@ SFC_TEST(range_for) {
   sfc::assert_eq(sum, 45U);
 }
 
-}  // namespace sfc::ops::test
+}  // namespace sfc::range::test

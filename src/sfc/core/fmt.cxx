@@ -99,8 +99,8 @@ SFC_TEST(sint) {
   sfc::assert_eq(format("{}", -42), "-42");
 
   // min
-  sfc::assert_eq(format("{}", num::Int<i32>::MIN), "-2147483648");
-  sfc::assert_eq(format("{}", num::Int<i64>::MIN), "-9223372036854775808");
+  sfc::assert_eq(format("{}", num::min_value<i32>()), "-2147483648");
+  sfc::assert_eq(format("{}", num::min_value<i64>()), "-9223372036854775808");
 
   // hex
   sfc::assert_eq(format("{x}", 255), "ff");

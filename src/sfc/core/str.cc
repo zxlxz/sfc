@@ -286,7 +286,7 @@ class NumParser {
  public:
   template <trait::uint_ T>
   auto parse_num() -> Option<T> {
-    static constexpr u64 kMaxVal = num::Int<T>::MAX;
+    constexpr u64 kMaxVal = num::max_value<T>();
 
     if (this->is_empty()) {
       return {};
@@ -305,7 +305,7 @@ class NumParser {
 
   template <trait::sint_ T>
   auto parse_num() -> Option<T> {
-    static constexpr u64 kMaxVal = num::Int<T>::MAX;
+    constexpr u64 kMaxVal = num::max_value<T>();
 
     if (this->is_empty()) {
       return {};
@@ -419,7 +419,7 @@ class NumParser {
 
   template <trait::uint_ T>
   auto next_uint(u16 radix = 10) -> Tuple<T, u32> {
-    static constexpr auto kU64Max = num::Int<u64>::MAX;
+    constexpr auto kU64Max = num::max_value<u64>();
 
     if (_ptr >= _end) {
       return {0, 0};
@@ -441,7 +441,7 @@ class NumParser {
       s = s * radix + u16(t);
     }
 
-    if (s > num::Int<T>::MAX) {
+    if (s > num::max_value<T>()) {
       return {0, 0};
     }
 

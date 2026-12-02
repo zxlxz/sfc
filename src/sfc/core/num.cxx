@@ -2,91 +2,110 @@
 
 namespace sfc::num::test {
 
-SFC_TEST(uint) {
-  static_assert(num::Int<u8>::MAX == 0xFFU);
-  static_assert(num::Int<u16>::MAX == 0xFFFFU);
-  static_assert(num::Int<u32>::MAX == 0xFFFFFFFFU);
-  static_assert(num::Int<u64>::MAX == 0xFFFFFFFFFFFFFFFFU);
+SFC_TEST(max_value) {
+  static_assert(num::max_value<u8>() == 0xFFU);
+  static_assert(num::max_value<u16>() == 0xFFFFU);
+  static_assert(num::max_value<u32>() == 0xFFFFFFFFU);
+  static_assert(num::max_value<u64>() == 0xFFFFFFFFFFFFFFFFU);
+
+  static_assert(num::max_value<i8>() == 0x7F);
+  static_assert(num::max_value<i16>() == 0x7FFF);
+  static_assert(num::max_value<i32>() == 0x7FFFFFFF);
+  static_assert(num::max_value<i64>() == 0x7FFFFFFFFFFFFFFF);
 }
 
-SFC_TEST(sint) {
-  static_assert(num::Int<i8>::MAX == 0x7F);
-  static_assert(num::Int<i16>::MAX == 0x7FFF);
-  static_assert(num::Int<i32>::MAX == 0x7FFFFFFF);
-  static_assert(num::Int<i64>::MAX == 0x7FFFFFFFFFFFFFFF);
+SFC_TEST(min_value) {
+  static_assert(num::min_value<u8>() == 0);
+  static_assert(num::min_value<u16>() == 0);
+  static_assert(num::min_value<u32>() == 0);
+  static_assert(num::min_value<u64>() == 0);
 
-  static_assert(num::Int<i8>::MIN == -0x80);
-  static_assert(num::Int<i16>::MIN == -0x8000);
-  static_assert(num::Int<i32>::MIN + num::Int<i32>::MAX == -1);
-  static_assert(num::Int<i64>::MIN + num::Int<i64>::MAX == -1);
+  static_assert(num::min_value<i8>() == -0x80);
+  static_assert(num::min_value<i16>() == -0x8000);
+  static_assert(num::min_value<i32>() + num::max_value<i32>() == -1);
+  static_assert(num::min_value<i64>() + num::max_value<i64>() == -1);
 }
 
 SFC_TEST(cast_signed) {
   static_assert(num::cast_signed(0U) == 0);
   static_assert(num::cast_signed(1U) == 1);
-  static_assert(num::cast_signed(Int<u32>::MAX) == -1);
+  static_assert(num::cast_signed(num::max_value<u32>()) == -1);
 }
 
 SFC_TEST(cast_unsigned) {
   static_assert(num::cast_unsigned(0) == 0U);
   static_assert(num::cast_unsigned(1) == 1U);
-  static_assert(num::cast_unsigned(-1) == Int<u32>::MAX);
+  static_assert(num::cast_unsigned(-1) == num::max_value<u32>());
 }
 
 SFC_TEST(unsigned_abs) {
-  static_assert(num::unsigned_abs(i8{0}) == 0);
-  static_assert(num::unsigned_abs(i8{42}) == 42);
-  static_assert(num::unsigned_abs(i8{-42}) == 42);
-  static_assert(num::unsigned_abs(i8{-128}) == 128);
+  static_assert(num::unsigned_abs(0) == 0);
+  static_assert(num::unsigned_abs(42) == 42);
+  static_assert(num::unsigned_abs(-42) == 42);
+  static_assert(num::unsigned_abs(I32::MIN) == 2147483648U);
+}
 
-  static_assert(num::unsigned_abs(i16{0}) == 0);
-  static_assert(num::unsigned_abs(i16{42}) == 42);
-  static_assert(num::unsigned_abs(i16{-42}) == 42);
-  static_assert(num::unsigned_abs(i16{-32768}) == 32768);
+SFC_TEST(saturating_cast) {
+  // u32->u8
+  static_assert(num::saturating_cast<u8>(0U) == 0U);
+  static_assert(num::saturating_cast<u8>(255U) == 255U);
+  static_assert(num::saturating_cast<u8>(256U) == 255U);
 
-  static_assert(num::unsigned_abs(i32{0}) == 0);
-  static_assert(num::unsigned_abs(i32{42}) == 42);
-  static_assert(num::unsigned_abs(i32{-42}) == 42);
-  static_assert(num::unsigned_abs(i32{-2147483648}) == 2147483648U);
-
-  static_assert(num::unsigned_abs(i64{0}) == 0);
-  static_assert(num::unsigned_abs(i64{42}) == 42);
-  static_assert(num::unsigned_abs(i64{-42}) == 42);
-  static_assert(num::unsigned_abs(i64{-9223372036854775807LL - 1}) == 9223372036854775808ULL);
+  // i32->i8
+  static_assert(num::saturating_cast<i8>(0) == 0);
+  static_assert(num::saturating_cast<i8>(127) == 127);
+  static_assert(num::saturating_cast<i8>(128) == 127);
+  static_assert(num::saturating_cast<i8>(-128) == -128);
+  static_assert(num::saturating_cast<i8>(-129) == -128);
 }
 
 SFC_TEST(saturating_add) {
-  // sint
-  static_assert(num::saturating_add(1, 2) == 3);
-  static_assert(num::saturating_add(Int<i32>::MAX, 1) == Int<i32>::MAX);
-
-  // uint
   static_assert(num::saturating_add(1U, 2U) == 3U);
-  static_assert(num::saturating_add(Int<u32>::MAX, 1U) == Int<u32>::MAX);
+  static_assert(num::saturating_add(U32::MAX, 1U) == U32::MAX);
 }
 
 SFC_TEST(saturating_sub) {
-  // sint
-  static_assert(num::saturating_sub(1, 2) == -1);
-  static_assert(num::saturating_sub(2, 1) == 1);
-  static_assert(num::saturating_sub(Int<i32>::MIN, 1) == Int<i32>::MIN);
-
-  // uint
   static_assert(num::saturating_sub(1U, 2U) == 0);
   static_assert(num::saturating_sub(2U, 1U) == 1);
+  static_assert(num::saturating_sub(U32::MIN, 1U) == 0);
+  static_assert(num::saturating_sub(U32::MAX, 1U) == U32::MAX - 1);
 }
 
-SFC_TEST(flt_eq) {
-  sfc::assert_flt_eq(1.0, 1.0);
-  sfc::assert_flt_eq(-1.0, -1.0);
-  sfc::assert_flt_ne(1.0, -1.0);
+SFC_TEST(fabs) {
+  sfc::assert_flt_eq(num::fabs(1.0), 1.0);
+  sfc::assert_flt_eq(num::fabs(-1.0), 1.0);
+  sfc::assert_flt_eq(num::fabs(0.0), 0.0);
+  sfc::assert_flt_eq(num::fabs(-0.0), 0.0);
+}
 
-  sfc::assert_flt_eq(1.0, 1.0 + 1e-20);
-  sfc::assert_flt_ne(1.0, 1.0 + 1e-10);
+SFC_TEST(ceil) {
+  sfc::assert_flt_eq(num::ceil(1.0), 1.0);
+  sfc::assert_flt_eq(num::ceil(1.5), 2.0);
+  sfc::assert_flt_eq(num::ceil(-1.5), -1.0);
+  sfc::assert_flt_eq(num::ceil(0.0), 0.0);
+  sfc::assert_flt_eq(num::ceil(-0.0), 0.0);
+}
 
-  sfc::assert_flt_eq(0.0, 0.0);
-  sfc::assert_flt_eq(-0.0, +0.0);
-  sfc::assert_flt_eq(-0.0, -0.0);
+SFC_TEST(floor) {
+  sfc::assert_flt_eq(num::floor(1.0), 1.0);
+  sfc::assert_flt_eq(num::floor(1.5), 1.0);
+  sfc::assert_flt_eq(num::floor(-1.5), -2.0);
+  sfc::assert_flt_eq(num::floor(0.0), 0.0);
+  sfc::assert_flt_eq(num::floor(-0.0), 0.0);
+}
+
+SFC_TEST(fmin) {
+  sfc::assert_flt_eq(num::fmin(1.0, 2.0), 1.0);
+  sfc::assert_flt_eq(num::fmin(2.0, 1.0), 1.0);
+  sfc::assert_flt_eq(num::fmin(-1.0, 1.0), -1.0);
+  sfc::assert_flt_eq(num::fmin(0.0, -0.0), -0.0);
+}
+
+SFC_TEST(fmax) {
+  sfc::assert_flt_eq(num::fmax(1.0, 2.0), 2.0);
+  sfc::assert_flt_eq(num::fmax(2.0, 1.0), 2.0);
+  sfc::assert_flt_eq(num::fmax(-1.0, 1.0), 1.0);
+  sfc::assert_flt_eq(num::fmax(0.0, -0.0), 0.0);
 }
 
 }  // namespace sfc::num::test

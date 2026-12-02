@@ -1,8 +1,6 @@
 #pragma once
 
-#include "sfc/core/cmp.h"
 #include "sfc/core/num.h"
-#include "sfc/core/tuple.h"
 
 namespace sfc::fmt {
 
@@ -64,20 +62,23 @@ struct Spec {
       return *_ptr++;
     }
 
-    template <class T = u32>
+    template <class T>
     constexpr auto extract_uint() -> T {
       auto res = u64{0};
       for (; _ptr < _end; ++_ptr) {
         const auto c = *_ptr;
         if (!(c >= '0' && c <= '9')) break;
         res = res * 10 + u32(c - '0');
+        if (res > num::max_value<T>()) {
+          throw "integer is too large for type";
+        }
       }
-      return T(cmp::min(res, num::Int<T>::MAX));
+      return (T)res;
     }
   };
 
   // [[fill]align][sign][#][0][width][.precision][type]
-  consteval static auto from_str(auto s) noexcept -> Spec {
+  consteval static auto from_str(auto s) -> Spec {
     if (s._len == 0) {
       return {};
     }
@@ -152,14 +153,12 @@ struct Fmts {
 struct Args {
   static constexpr u32 kMaxLen = 16U;
   using Func = void (*)(const void* self, Formatter& fmt);
-
   const Fmts& _fmts;
   const Func* _func;
   const void* _args[kMaxLen] = {};
 
  public:
   Args(const Fmts& fmts, const auto&... args);
-  Args(const Args&) = delete;
 
  public:
   void fmt(auto& f) const {
