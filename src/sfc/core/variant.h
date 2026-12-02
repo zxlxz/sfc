@@ -1,8 +1,7 @@
 #pragma once
 
-#include "sfc/core/ptr.h"
 #include "sfc/core/option.h"
-#include "sfc/core/fmt.h"
+#include "sfc/core/fmts.h"
 
 namespace sfc::variant {
 
@@ -147,12 +146,12 @@ class Variant {
       }
       return N;
     };
-    return trait::index_t<f()>();
+    return ops::Idx<f()>{};
   }
 
   void imap(auto&& f) const {
 #define IMAP_CASE(I) \
-  if constexpr (I < N) f(trait::index_t<I>{});
+  if constexpr (I < N) f(ops::Idx<I>{});
     switch (_tag) {
       case 0:  IMAP_CASE(0); break;
       case 1:  IMAP_CASE(1); break;

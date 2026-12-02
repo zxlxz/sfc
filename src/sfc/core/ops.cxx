@@ -36,4 +36,35 @@ SFC_TEST(member_fn) {
   sfc::assert_eq(fn_mut(1), 2);
 }
 
+SFC_TEST(for_each) {
+  int vals[2] = {0};
+  // for_each(0)
+  ops::for_each<0>([&](auto I) { vals[I.VALUE] = I.VALUE + 1; });
+  sfc::assert_eq(vals[0], 0);
+  sfc::assert_eq(vals[1], 0);
+
+  // for_each(1)
+  ops::for_each<1>([&](auto I) { vals[I.VALUE] = I.VALUE + 1; });
+  sfc::assert_eq(vals[0], 1);
+  sfc::assert_eq(vals[1], 0);
+
+  // for_each(2)
+  ops::for_each<2>([&](auto I) { vals[I.VALUE] = I.VALUE + 1; });
+  sfc::assert_eq(vals[0], 1);
+  sfc::assert_eq(vals[1], 2);
+}
+
+SFC_TEST(reduce) {
+  auto sum = [](auto a, auto b) { return a + b.VALUE; };
+
+  const auto accum_0 = ops::reduce<0>(100U, sum);
+  sfc::assert_eq(accum_0, 100U);
+
+  const auto accum_1 = ops::reduce<1>(100U, sum);
+  sfc::assert_eq(accum_1, 100U);
+
+  const auto accum_2 = ops::reduce<2>(100U, sum);
+  sfc::assert_eq(accum_2, 101U);
+}
+
 }  // namespace sfc::ops::test

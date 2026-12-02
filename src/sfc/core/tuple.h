@@ -1,6 +1,6 @@
 #pragma once
 
-#include "sfc/core/trait.h"
+#include "sfc/core/ops.h"
 
 namespace sfc::tuple {
 
@@ -65,7 +65,7 @@ struct Tuple<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P> { A _0; B _1; C _2;
 
 template <class... T>
 struct Tuple : detail::Tuple<T...> {
-  static constexpr u32 COUNT = sizeof...(T);
+  static constexpr u32 N = sizeof...(T);
   using Inn = detail::Tuple<T...>;
 
  public:
@@ -73,26 +73,22 @@ struct Tuple : detail::Tuple<T...> {
 
  public:
   template <u32 I>
-  auto operator[](trait::index_t<I> x) const -> auto& {
+  auto operator[](ops::Idx<I> x) const -> auto& {
     return x[*this];
   }
 
   template <u32 I>
-  auto operator[](trait::index_t<I> x) -> auto& {
+  auto operator[](ops::Idx<I> x) -> auto& {
     return x[*this];
   }
 
   auto operator==(const Tuple& other) const -> bool {
-    auto accum = true;
-    trait::for_each<0, COUNT>([&](auto I){
-      accum = accum && (I[*this] == I[other]);
-    });
-    return accum;
+    return ops::reduce<N>(true, [&](auto accum, auto I) { return accum && (I[*this] == I[other]); });
   }
 
   void fmt(auto& f) const {
     auto imp = f.debug_tuple("");
-    trait::for_each<0, COUNT>([&](auto I) { imp.field(I[*this]); });
+    ops::for_each<N>([&](auto I) { imp.field(I[*this]); });
     imp.finish();
   }
 };
