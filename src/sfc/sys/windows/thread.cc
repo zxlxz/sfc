@@ -1,5 +1,7 @@
 #include <Windows.h>
 #include <process.h>
+#undef min
+#undef max
 
 #include "sfc/sys/windows/thread.h"
 
@@ -76,14 +78,13 @@ void this_thread::yield() {
 }
 
 void this_thread::sleep(time::Duration dur) noexcept {
-  const auto ms_u64 = dur.as_millis();
-  const auto ms_u32 = u32(cmp::min(ms_u64, U32::MAX));
-
-  if (ms_u32 == 0) {
+  const auto ms = dur.as_millis();
+  if (ms == 0) {
     ::SwitchToThread();
     return;
   }
 
+  const auto ms_u32 = num::saturating_cast<u32>(ms);
   ::Sleep(ms_u32);
 }
 

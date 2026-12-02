@@ -1,4 +1,6 @@
 #include <Windows.h>
+#undef min
+#undef max
 
 #include "sfc/sys/windows/io.h"
 #include "sfc/sys/windows/env.h"

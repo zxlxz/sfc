@@ -1,4 +1,6 @@
 #include <Windows.h>
+#undef min
+#undef max
 
 #include "sfc/sys/cstr.inl"
 #include "sfc/sys/windows/io.h"
