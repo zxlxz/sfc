@@ -18,7 +18,7 @@ void Condvar::notify_all() noexcept {
 }
 
 void Condvar::wait(Mutex::Guard& guard) noexcept {
-  auto* mtx = guard._mtx;
+  auto* mtx = guard.inner();
 
   _waiters.fetch_add<Ordering::SeqCst>(1);
   const auto seq = _seq.load<Ordering::SeqCst>();
@@ -30,7 +30,7 @@ void Condvar::wait(Mutex::Guard& guard) noexcept {
 }
 
 auto Condvar::wait_timeout(Mutex::Guard& guard, time::Duration dur) noexcept -> bool {
-  auto* mtx = guard._mtx;
+  auto* mtx = guard.inner();
 
   _waiters.fetch_add<Ordering::SeqCst>(1);
   const auto seq = _seq.load<Ordering::SeqCst>();

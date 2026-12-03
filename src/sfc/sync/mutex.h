@@ -4,7 +4,7 @@
 
 namespace sfc::sync {
 
-struct RawMutex {
+class RawMutex {
   Atomic<u32> _state{0};
 
  public:
@@ -14,12 +14,12 @@ struct RawMutex {
 };
 
 class Mutex {
-  mutable RawMutex _inn;
+  struct Inn : RawMutex {};
+  mutable Inn _inn;
 
  public:
   Mutex() = default;
   Mutex(Mutex&&) noexcept = default;
-  Mutex(const Mutex&) = delete;
 
  public:
   class Guard;
@@ -28,15 +28,14 @@ class Mutex {
 };
 
 class Mutex::Guard {
-  friend class Mutex;
-  friend class Condvar;
-  RawMutex* _mtx{nullptr};
-  Guard(RawMutex& mtx) noexcept;
+  Inn* _inn{nullptr};
 
  public:
+  Guard(Inn& inn) noexcept;
   ~Guard() noexcept;
   Guard(Guard&&) noexcept;
-  Guard& operator=(Guard&&) noexcept;
+
+  auto inner() -> RawMutex*;
 };
 
 class ReentrantLock {
@@ -59,14 +58,12 @@ class ReentrantLock {
 };
 
 class ReentrantLock::Guard {
-  friend class ReentrantLock;
   Inn* _inn{nullptr};
-  Guard(Inn& inn) noexcept;
 
  public:
+  Guard(Inn& inn) noexcept;
   ~Guard() noexcept;
   Guard(Guard&& other) noexcept;
-  Guard& operator=(Guard&&) noexcept;
 };
 
 }  // namespace sfc::sync

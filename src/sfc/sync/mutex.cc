@@ -4,11 +4,10 @@
 
 namespace sfc::sync {
 
-using enum Ordering;
 enum { kUnlocked = 0, kLocked = 1, kContended = 2 };
 
 void RawMutex::lock() {
-  if (_state.compare_exchange<Acquire, Relaxed>(kUnlocked, kLocked)) {
+  if (_state.compare_exchange<Ordering::Acquire, Ordering::Relaxed>(kUnlocked, kLocked)) {
     return;
   }
 
@@ -18,11 +17,11 @@ void RawMutex::lock() {
 }
 
 auto RawMutex::try_lock() -> bool {
-  return _state.compare_exchange<Acquire, Relaxed>(kUnlocked, kLocked);
+  return _state.compare_exchange<Ordering::Acquire, Ordering::Relaxed>(kUnlocked, kLocked);
 }
 
 void RawMutex::unlock() {
-  if (_state.exchange<Release>(kUnlocked) == kContended) {
+  if (_state.exchange<Ordering::Release>(kUnlocked) == kContended) {
     sys::futex_wake_one(_state);
   }
 }
@@ -33,24 +32,22 @@ auto Mutex::lock() const noexcept -> Guard {
 }
 
 auto Mutex::try_lock() const noexcept -> Option<Guard> {
-  const auto ret = _inn.try_lock();
-  if (!ret) {
+  if (!_inn.try_lock()) {
     return None{};
   }
   return Guard{_inn};
 }
 
-Mutex::Guard::Guard(RawMutex& mtx) noexcept : _mtx{&mtx} {}
+Mutex::Guard::Guard(Mutex::Inn& inn) noexcept : _inn{&inn} {}
 
 Mutex::Guard::~Guard() noexcept {
-  _mtx ? _mtx->unlock() : void();
+  _inn ? _inn->unlock() : void();
 }
 
-Mutex::Guard::Guard(Guard&& other) noexcept : _mtx{mem::take(other._mtx)} {}
+Mutex::Guard::Guard(Guard&& other) noexcept : _inn{mem::take(other._inn)} {}
 
-Mutex::Guard& Mutex::Guard::operator=(Guard&& other) noexcept {
-  mem::swap(*this, other);
-  return *this;
+auto Mutex::Guard::inner() -> RawMutex* {
+  return _inn;
 }
 
 auto ReentrantLock::lock() const noexcept -> Guard {
@@ -94,11 +91,6 @@ ReentrantLock::Guard::~Guard() noexcept {
     _inn->_tid.store<Ordering::Relaxed>(0);
     _inn->_mtx.unlock();
   }
-}
-
-ReentrantLock::Guard& ReentrantLock::Guard::operator=(Guard&& other) noexcept {
-  mem::swap(*this, other);
-  return *this;
 }
 
 }  // namespace sfc::sync
