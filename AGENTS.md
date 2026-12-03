@@ -81,3 +81,7 @@ namespace sfc::io::test {   // replace `io` with your module
   }
 }
 ```
+
+## Notes
+
+- to keep move assignment `noexcept`, don't call desctructor directly, use `mem::swap` instead.

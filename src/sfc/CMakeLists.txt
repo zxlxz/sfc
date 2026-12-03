@@ -1,4 +1,7 @@
 
+# config
+add_compile_options(-Wall -Wextra)
+
 # sfc
 add_library(sfc)
 target_include_directories(sfc PUBLIC ${_SFC_PATH})

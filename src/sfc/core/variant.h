@@ -72,15 +72,6 @@ class Variant {
   static constexpr u32 N = sizeof...(T);
   using Inn = Union<T...>;
 
-  template <class U>
-  static consteval auto type_id() {
-    const bool matches[] = {trait::same_<U, T>...};
-    for (auto i = 0U; i < N; ++i) {
-      if (matches[i]) return i;
-    }
-    throw "Type U is not one of the variant types";
-  }
-
   u8 _tag;
   Inn _inn;
 
@@ -127,6 +118,28 @@ class Variant {
   }
 
  public:
+  void map(auto&& f) const {
+    Variant::imap(_tag, [&](auto I) { f(I[_inn]); });
+  }
+
+  void map_mut(auto&& f) {
+    Variant::imap(_tag, [&](auto I) { f(I[_inn]); });
+  }
+
+  void fmt(auto& f) const {
+    this->map([&](const auto& x) { fmt::Display::fmt(x, f); });
+  }
+
+ private:
+  template <class U>
+  static consteval auto type_id() {
+    const bool matches[] = {trait::same_<U, T>...};
+    for (auto i = 0U; i < N; ++i) {
+      if (matches[i]) return i;
+    }
+    throw "Type U is not one of the variant types";
+  }
+
   static void imap(u32 idx, auto&& f) {
     switch (idx) {
         // clang-format off
@@ -146,20 +159,9 @@ class Variant {
       case 13: if constexpr(13 < N) f(ops::Idx<13>{}); break;
       case 14: if constexpr(14 < N) f(ops::Idx<14>{}); break;
       case 15: if constexpr(15 < N) f(ops::Idx<15>{}); break;
+      default: break;
         // clang-format on
     }
-  }
-
-  void map(auto&& f) const {
-    Variant::imap(_tag, [&](auto I) { f(I[_inn]); });
-  }
-
-  void map_mut(auto&& f) {
-    Variant::imap(_tag, [&](auto I) { f(I[_inn]); });
-  }
-
-  void fmt(auto& f) const {
-    this->map([&](const auto& x) { fmt::Display::fmt(x, f); });
   }
 };
 
