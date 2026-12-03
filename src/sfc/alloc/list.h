@@ -23,10 +23,7 @@ class [[nodiscard]] List {
   List(List&& other) noexcept : _buf{mem::move(other._buf)}, _len{mem::take(other._len)} {}
 
   List& operator=(List&& other) noexcept {
-    if (this != &other) {
-      mem::swap(_buf, other._buf);
-      mem::swap(_len, other._len);
-    }
+    mem::swap(*this, other);
     return *this;
   }
 
@@ -48,11 +45,11 @@ class [[nodiscard]] List {
 
  public:
   auto as_ptr() const noexcept -> const T* {
-    return _buf.ptr();
+    return _buf.as_ptr();
   }
 
   auto as_mut_ptr() noexcept -> T* {
-    return _buf.ptr();
+    return _buf.as_mut_ptr();
   }
 
   auto len() const noexcept -> usize {
@@ -68,19 +65,19 @@ class [[nodiscard]] List {
   }
 
   auto as_slice() const noexcept -> Slice<const T> {
-    return {_buf.ptr(), _len};
+    return {_buf.as_ptr(), _len};
   }
 
   auto as_mut_slice() noexcept -> Slice<T> {
-    return {_buf.ptr(), _len};
+    return {_buf.as_mut_ptr(), _len};
   }
 
   auto operator*() const noexcept -> Slice<const T> {
-    return {_buf.ptr(), _len};
+    return {_buf.as_ptr(), _len};
   }
 
   auto operator*() noexcept -> Slice<T> {
-    return {_buf.ptr(), _len};
+    return {_buf.as_mut_ptr(), _len};
   }
 
  public:
@@ -127,7 +124,7 @@ class [[nodiscard]] List {
   }
 
   auto spare_capacity_mut() noexcept -> Slice<T> {
-    return Slice{_buf.ptr() + _len, _buf.cap() - _len};
+    return Slice{_buf.as_mut_ptr() + _len, _buf.cap() - _len};
   }
 
  public:
@@ -141,7 +138,7 @@ class [[nodiscard]] List {
     if (_len == _buf.cap()) {
       this->reserve(1);
     }
-    const auto end = _buf.ptr() + _len;
+    const auto end = _buf.as_mut_ptr() + _len;
     ptr::write(end, mem::move(val));
     _len += 1;
     return *end;
@@ -157,12 +154,9 @@ class [[nodiscard]] List {
   auto swap_remove(usize idx) -> T {
     sfc::assert_(idx < _len, "List::swap_remove: idx({}) out of range([0, {}))", idx, _len);
 
-    auto hole = _buf.ptr() + idx;
-    auto value = ptr::read(hole);
-    if (idx != _len - 1) {
-      auto last = _buf.ptr() + (_len - 1);
-      ptr::write(hole, ptr::read(last));
-    }
+    auto base_ptr = _buf.as_mut_ptr();
+    auto value = ptr::read(base_ptr + idx);
+    ptr::copy(base_ptr + _len - 1, base_ptr + idx, 1);
     this->set_len(_len - 1);
     return value;
   }
@@ -170,9 +164,9 @@ class [[nodiscard]] List {
   void truncate(usize len) {
     if (len >= _len) return;
 
-    const auto remaining_len = _len - len;
+    const auto s = Slice{_buf.as_mut_ptr() + len, _len - len};
     this->set_len(len);
-    ptr::drop_in_place(_buf.ptr() + len, remaining_len);
+    ptr::drop_in_place(s._ptr, s._len);
   }
 
   void reserve(usize additional) {
@@ -194,7 +188,7 @@ class [[nodiscard]] List {
   }
 
   void clear() noexcept {
-    const auto elms = Slice{_buf.ptr(), _len};
+    const auto elms = Slice{_buf.as_mut_ptr(), _len};
     this->set_len(0);
     ptr::drop_in_place(elms._ptr, elms._len);
   }
@@ -204,7 +198,7 @@ class [[nodiscard]] List {
 
     this->reserve(1);
 
-    const auto p = _buf.ptr() + idx;
+    const auto p = _buf.as_mut_ptr() + idx;
     if (idx < _len) {
       ptr::copy(p, p + 1, _len - idx);
     }
@@ -216,7 +210,7 @@ class [[nodiscard]] List {
   auto remove(usize idx) -> T {
     sfc::assert_(idx < _len, "List::remove: idx(={}) out of ids([0,{}))", idx, _len);
 
-    const auto p = _buf.ptr() + idx;
+    const auto p = _buf.as_mut_ptr() + idx;
     auto ret = ptr::read(p);
     ptr::copy(p + 1, p, _len - idx - 1);
     this->set_len(_len - 1);
@@ -247,7 +241,7 @@ class [[nodiscard]] List {
     static_assert(trait::tv_copy_<T>, "List::extend_with: T must be trivially copyable");
     this->reserve(cnt);
 
-    const auto p = _buf.ptr() + _len;
+    const auto p = _buf.as_mut_ptr() + _len;
     for (auto idx = 0UL; idx < cnt; ++idx) {
       ptr::write(p + idx, value);
     }
@@ -257,12 +251,12 @@ class [[nodiscard]] List {
   void extend_from_slice(Slice<const T> other) noexcept {
     static_assert(trait::tv_copy_<T>);
     this->reserve(other._len);
-    ptr::copy_nonoverlapping(other._ptr, _buf.ptr() + _len, other._len);
+    ptr::copy_nonoverlapping(other._ptr, _buf.as_mut_ptr() + _len, other._len);
     this->set_len(_len + other._len);
   }
 
   void retain(auto&& f) noexcept {
-    const auto p = _buf.ptr();
+    const auto p = _buf.as_mut_ptr();
     auto read = usize{0};
     for (; read < _len; read += 1) {
       if (!f(p[read])) {
@@ -297,7 +291,7 @@ class [[nodiscard]] List {
   /// @note not same as Rust's drain
   void drain(Range range) noexcept {
     const auto [start, end] = range.wrap(_len);
-    const auto p = _buf.ptr();
+    const auto p = _buf.as_mut_ptr();
     if (start != end) {
       ptr::drop_in_place(p + start, end - start);
       ptr::copy(p + end, p + start, _len - end);
@@ -308,12 +302,12 @@ class [[nodiscard]] List {
  public:
   using Iter = slice::Iter<const T>;
   auto iter() const noexcept -> Iter {
-    return Slice{_buf.ptr(), _len}.iter();
+    return this->as_slice().iter();
   }
 
   using IterMut = slice::Iter<T>;
   auto iter_mut() noexcept -> IterMut {
-    return Slice{_buf.ptr(), _len}.iter_mut();
+    return this->as_mut_slice().iter_mut();
   }
 
  public:
@@ -321,13 +315,13 @@ class [[nodiscard]] List {
   auto clone() const noexcept -> List {
     static_assert(trait::tv_copy_<T>);
     auto res = List::with_capacity(_len, _buf.allocator());
-    res.extend_from_slice({_buf.ptr(), _len});
+    res.extend_from_slice(this->as_slice());
     return res;
   }
 
   // trait: fmt::Display
   void fmt(auto& f) const {
-    return Slice{_buf.ptr(), _len}.fmt(f);
+    return this->as_slice().fmt(f);
   }
 
   // trait: io::Write
@@ -344,17 +338,14 @@ class [[nodiscard]] List {
 
   // trait: serde::Serialize
   auto serialize(auto&& ser) const {
-    const auto v = Slice{_buf.ptr(), _len};
-    return v.serialize(ser);
+    return this->as_slice().serialize(ser);
   }
 
   // trait:: serde::Deserialize
   template <trait::class_ D, class E = typename D::Error>
   static auto deserialize(D& des) -> Result<List, E> {
     auto res = List::new_();
-    auto f = [&](T val) {
-      res.push(mem::move(val));
-    };
+    auto f = [&](T val) { res.push(mem::move(val)); };
 
     _TRY(des.as_seq().template for_each<T>(f));
     return res;

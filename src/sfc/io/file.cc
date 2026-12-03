@@ -3,11 +3,26 @@
 
 namespace sfc::io {
 
+File::File(RawFd fd) noexcept : _fd{fd} {}
+
+File::~File() noexcept {}
+
+File::File(File&& other) noexcept : _fd{other._fd} {
+  other._fd = kInvalidFd;
+}
+
+auto File::operator=(File&& other) noexcept -> File& {
+  mem::swap(*this, other);
+  return *this;
+}
+
 auto File::close() noexcept -> io::Result<> {
-  if (_fd != kInvalidFd) {
-    _TRY(sys::close(_fd));
-    _fd = kInvalidFd;
+  if (_fd == kInvalidFd) {
+    return Ok{};
   }
+
+  _TRY(sys::close(_fd));
+  _fd = kInvalidFd;
   return Ok{};
 }
 

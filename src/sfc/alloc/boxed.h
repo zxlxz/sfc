@@ -19,9 +19,7 @@ class [[nodiscard]] Box {
   Box(Box&& other) noexcept : _ptr{mem::take(other._ptr)} {}
 
   Box& operator=(Box&& other) noexcept {
-    if (this != &other) {
-      mem::swap(_ptr, other._ptr);
-    }
+    mem::swap(*this, other);
     return *this;
   }
 
@@ -109,10 +107,7 @@ class [[nodiscard]] Box<R(T...)> {
   Box(Box&& other) noexcept : _self{mem::take(other._self)}, _vtbl{mem::take(other._vtbl)} {}
 
   Box& operator=(Box&& other) noexcept {
-    if (this != &other) {
-      mem::swap(_self, other._self);
-      mem::swap(_vtbl, other._vtbl);
-    }
+    mem::swap(*this, other);
     return *this;
   }
 

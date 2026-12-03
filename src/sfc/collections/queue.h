@@ -35,7 +35,8 @@ class [[nodiscard]] Queue {
   usize _len{0};
   RawBuf<T, A> _buf{};
 
-  Queue(usize pos, usize len, RawBuf<T, A> buf) noexcept : _pos{pos}, _len{len}, _buf{mem::move(buf)} {}
+  Queue(usize pos, usize len, RawBuf<T, A> buf) noexcept
+      : _pos{pos}, _len{len}, _buf{mem::move(buf)} {}
 
  public:
   ~Queue() noexcept {
@@ -46,11 +47,7 @@ class [[nodiscard]] Queue {
       : _pos{mem::take(other._pos)}, _len{mem::take(other._len)}, _buf{mem::move(other._buf)} {}
 
   Queue& operator=(Queue&& other) noexcept {
-    if (this != &other) {
-      mem::swap(_pos, other._pos);
-      mem::swap(_len, other._len);
-      mem::swap(_buf, other._buf);
-    }
+    mem::swap(*this, other);
     return *this;
   }
 
@@ -155,7 +152,7 @@ class [[nodiscard]] Queue {
 
  public:
   auto as_slices() const -> Tuple<Slice<const T>, Slice<const T>> {
-    const auto* p = _buf.ptr();
+    const auto* p = _buf.as_ptr();
     if (_pos + _len <= _buf.cap()) {
       return {Slice{p + _pos, _len}, {}};
     } else {
@@ -165,7 +162,7 @@ class [[nodiscard]] Queue {
   }
 
   auto as_mut_slices() -> Tuple<Slice<T>, Slice<T>> {
-    const auto p = _buf.ptr();
+    const auto p = _buf.as_mut_ptr();
     if (_pos + _len <= _buf.cap()) {
       return {Slice{p + _pos, _len}, {}};
     } else {
@@ -208,7 +205,7 @@ class [[nodiscard]] Queue {
       return;
     }
 
-    const auto ptr = _buf.ptr();
+    const auto ptr = _buf.as_mut_ptr();
     const auto new_cap = _buf.cap();
     const auto head_len = old_cap - _pos;
     const auto tail_len = _len - head_len;

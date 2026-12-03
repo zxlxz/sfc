@@ -22,14 +22,11 @@ class RawBuf {
     _a.deallocate(_ptr, Layout::array<T>(_cap));
   }
 
-  RawBuf(RawBuf&& other) noexcept : _ptr{mem::take(other._ptr)}, _cap{mem::take(other._cap)}, _a{mem::move(other._a)} {}
+  RawBuf(RawBuf&& other) noexcept
+      : _ptr{mem::take(other._ptr)}, _cap{mem::take(other._cap)}, _a{mem::move(other._a)} {}
 
   RawBuf& operator=(RawBuf&& other) noexcept {
-    if (this != &other) {
-      mem::swap(_ptr, other._ptr);
-      mem::swap(_cap, other._cap);
-      mem::swap(_a, other._a);
-    }
+    mem::swap(*this, other);
     return *this;
   }
 
@@ -52,12 +49,17 @@ class RawBuf {
       return RawBuf{nullptr, 0, a};
     }
     const auto p = (T*)a.allocate_zeroed(Layout::array<T>(capacity));
-    test::assert_(p != nullptr, "RawBuf::with_capacity_zeroed(capacity={}): allocate failed", capacity);
+    test::assert_(
+        p != nullptr, "RawBuf::with_capacity_zeroed(capacity={}): allocate failed", capacity);
     return RawBuf{p, capacity, a};
   }
 
  public:
-  auto ptr() const noexcept -> T* {
+  auto as_ptr() const noexcept -> const T* {
+    return _ptr;
+  }
+
+  auto as_mut_ptr() noexcept -> T* {
     return _ptr;
   }
 
@@ -124,7 +126,8 @@ class RawBuf {
     const auto layout = Layout::array<T>(_cap);
     const auto new_cap = len + additional;
     const auto new_ptr = _a.grow(_ptr, layout, new_cap * sizeof(T));
-    test::assert_(new_ptr, "RawBuf::grow_unchecked(len={}, additional={}): allocate failed", len, additional);
+    test::assert_(
+        new_ptr, "RawBuf::grow_unchecked(len={}, additional={}): allocate failed", len, additional);
     this->set_ptr_and_cap(new_ptr, len + additional);
   }
 };

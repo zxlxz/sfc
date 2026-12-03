@@ -263,10 +263,7 @@ struct Slice {
   void swap(usize i, usize j) noexcept {
     sfc::assert_(i < _len, "Slice::[]: i(={}), out of range(={})", i, _len);
     sfc::assert_(j < _len, "Slice::[]: j(={}), out of range(={})", j, _len);
-
-    if (i != j) {
-      mem::swap(_ptr[i], _ptr[j]);
-    }
+    mem::swap(_ptr[i], _ptr[j]);
   }
 
   void fill(T val) noexcept {
@@ -277,7 +274,8 @@ struct Slice {
 
   void copy_from_slice(Slice<const T> src) noexcept {
     static_assert(__is_trivially_copyable(T));
-    sfc::assert_(_len == src._len, "Slice::copy_from_slice: self.len(={}) != src.len(={})", _len, src._len);
+    sfc::assert_(
+        _len == src._len, "Slice::copy_from_slice: self.len(={}) != src.len(={})", _len, src._len);
     ptr::copy_nonoverlapping(src._ptr, _ptr, _len);
   }
 
