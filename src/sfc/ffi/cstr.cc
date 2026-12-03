@@ -16,9 +16,7 @@ CString::CString(CString&& other) noexcept : _ptr{other._ptr} {
 }
 
 CString& CString::operator=(CString&& other) noexcept {
-  if (this != &other) {
-    mem::swap(_ptr, other._ptr);
-  }
+  mem::swap(*this, other);
   return *this;
 }
 

@@ -41,7 +41,8 @@ auto open(Str path, fs::OpenOptions opts) -> io::Result<RawFd> {
   const DWORD share_mode = FILE_SHARE_READ | FILE_SHARE_WRITE;
   const DWORD flags = FILE_ATTRIBUTE_NORMAL;
 
-  const auto handle = ::CreateFileW(os_path, access_mode, share_mode, nullptr, create_mode, flags, nullptr);
+  const auto handle =
+      ::CreateFileW(os_path, access_mode, share_mode, nullptr, create_mode, flags, nullptr);
   _CVT_R(handle != INVALID_HANDLE_VALUE);
 
   return handle;

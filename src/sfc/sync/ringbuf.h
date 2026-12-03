@@ -58,7 +58,8 @@ class RingBuf {
   AtomicIdx _head;
   AtomicIdx _tail;
 
-  RingBuf(RawBuf<Cell<T>> buf, usize head, usize tail) noexcept : _buf{mem::move(buf)}, _head{head}, _tail{tail} {}
+  RingBuf(RawBuf<Cell<T>> buf, usize head, usize tail) noexcept
+      : _buf{mem::move(buf)}, _head{head}, _tail{tail} {}
 
  public:
   ~RingBuf() noexcept {

@@ -103,8 +103,8 @@ struct JsonReader {
     };
 
     auto number_end = [](char c) {
-      return !(('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9') || c == '+' || c == '-' ||
-               c == '.');
+      return !(('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9') ||
+               c == '+' || c == '-' || c == '.');
     };
 
     switch (_buf[0]) {

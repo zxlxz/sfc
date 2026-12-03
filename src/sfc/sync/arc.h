@@ -37,8 +37,7 @@ class [[nodiscard]] Arc {
   Arc(Arc&& other) noexcept : _ptr{mem::take(other._ptr)} {}
 
   Arc& operator=(Arc&& other) noexcept {
-    if (this == &other) return *this;
-    mem::swap(_ptr, other._ptr);
+    mem::swap(*this, other);
     return *this;
   }
 

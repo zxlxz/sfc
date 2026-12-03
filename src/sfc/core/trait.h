@@ -37,7 +37,8 @@ template <class T>
 concept sint_ = any_<T, signed char, short, int, long, long long>;
 
 template <class T>
-concept uint_ = any_<T, unsigned char, unsigned short, unsigned int, unsigned long, unsigned long long>;
+concept uint_ =
+    any_<T, unsigned char, unsigned short, unsigned int, unsigned long, unsigned long long>;
 
 template <class T>
 concept flt_ = any_<T, float, double>;

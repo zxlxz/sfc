@@ -256,7 +256,8 @@ class NumParser {
   NumParser(Str s) : _ptr{s._ptr}, _end{s._ptr + s._len} {}
 
   static auto fast_exp10(i32 p) -> f64 {
-    static constexpr f64 TBL[] = {1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15};
+    constexpr f64 kTBL[] = {
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15};
 
     auto n = num::unsigned_abs(p);
     if (n == 0) {
@@ -272,9 +273,7 @@ class NumParser {
     }
 
     if (n < 16) {
-#ifndef __clang_analyzer__  // make clang-analyzer happy
-      res *= TBL[n];
-#endif
+      res *= kTBL[n];
     }
 
     if (p < 0) {

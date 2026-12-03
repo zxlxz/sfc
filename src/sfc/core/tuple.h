@@ -83,7 +83,8 @@ struct Tuple : detail::Tuple<T...> {
   }
 
   auto operator==(const Tuple& other) const -> bool {
-    return ops::reduce<N>(true, [&](auto accum, auto I) { return accum && (I[*this] == I[other]); });
+    auto eq = [&](auto accum, auto I) { return accum && (I[*this] == I[other]); };
+    return ops::reduce<N>(true, eq);
   }
 
   void fmt(auto& f) const {

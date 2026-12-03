@@ -144,7 +144,8 @@ void Stderr::flush() {
   return this->lock().flush();
 }
 
-Stdout::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock) : _inn{inn}, _lock{mem::move(lock)} {}
+Stdout::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock)
+    : _inn{inn}, _lock{mem::move(lock)} {}
 
 Stdout::LockGuard::~LockGuard() noexcept {}
 
@@ -156,7 +157,8 @@ void Stdout::LockGuard::write_str(Str s) {
   (void)_inn.write_str(s);
 }
 
-Stderr::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock) : _inn{inn}, _lock{mem::move(lock)} {}
+Stderr::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock)
+    : _inn{inn}, _lock{mem::move(lock)} {}
 
 Stderr::LockGuard::~LockGuard() noexcept {}
 

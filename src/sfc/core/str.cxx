@@ -259,7 +259,7 @@ SFC_TEST(trim_matches) {
 SFC_TEST(split_once) {
   const auto s = Str{"a,b;c"};
   {
-    const auto t= s.split_once(',');
+    const auto t = s.split_once(',');
     sfc::assert_eq(t, Option{Tuple{Str{"a"}, Str{"b;c"}}});
   }
 

@@ -10,7 +10,8 @@ class Channel {
   RingBuf<T> _ringbuf;
   Atomic<bool> _closed;
 
-  Channel(RingBuf<T> ringbuf, bool closed) noexcept : _ringbuf{mem::move(ringbuf)}, _closed{closed} {}
+  Channel(RingBuf<T> ringbuf, bool closed) noexcept
+      : _ringbuf{mem::move(ringbuf)}, _closed{closed} {}
 
  public:
   ~Channel() noexcept {

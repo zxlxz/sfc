@@ -14,9 +14,7 @@ File::~File() {
 File::File(File&& other) noexcept : _inn{mem::take(other._inn)} {}
 
 auto File::operator=(File&& other) noexcept -> File& {
-  if (this != &other) {
-    _inn = mem::take(other._inn);
-  }
+  mem::swap(*this, other);
   return *this;
 }
 
@@ -85,9 +83,8 @@ struct ReadDir::Inn : sys::ReadDir {};
 ReadDir::ReadDir(Inn& inn) noexcept : _inn{&inn} {}
 
 ReadDir::~ReadDir() {
-  if (_inn == nullptr) {
-    return;
-  }
+  if (_inn == nullptr) return;
+
   (void)_inn->close();
   delete _inn;
 }
@@ -95,9 +92,7 @@ ReadDir::~ReadDir() {
 ReadDir::ReadDir(ReadDir&& other) noexcept : _inn{mem::take(other._inn)} {}
 
 ReadDir& ReadDir::operator=(ReadDir&& other) noexcept {
-  if (this != &other) {
-    mem::swap(_inn, other._inn);
-  }
+  mem::swap(*this, other);
   return *this;
 }
 

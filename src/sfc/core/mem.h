@@ -25,7 +25,9 @@ struct Layout {
   }
 
  public:
-  constexpr auto operator==(const Layout& other) const -> bool { return size == other.size && align == other.align; }
+  constexpr auto operator==(const Layout& other) const -> bool {
+    return size == other.size && align == other.align;
+  }
 };
 
 template <class T>

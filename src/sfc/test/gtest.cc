@@ -203,7 +203,12 @@ class Suite {
     _duration = timer.elapsed();
 
     const auto dur_ms = _duration.as_millis();
-    io::println("{}[----------]{} {} tests from {} ({} ms total)", color_run, color_off, ready_cnt, _name, dur_ms);
+    io::println("{}[----------]{} {} tests from {} ({} ms total)",
+                color_run,
+                color_off,
+                ready_cnt,
+                _name,
+                dur_ms);
     io::println("");
   }
 
@@ -284,7 +289,11 @@ class App {
     const auto suite_cnt = this->suite_count();
     const auto ready_cnt = this->test_count(Status::Ready);
 
-    io::println("{}[==========]{} Running {} tests from {} test suites.", color_run, color_off, ready_cnt, suite_cnt);
+    io::println("{}[==========]{} Running {} tests from {} test suites.",
+                color_run,
+                color_off,
+                ready_cnt,
+                suite_cnt);
     const auto timer = time::Instant::now();
     for (auto& suite : _suites) {
       suite.run();
@@ -342,7 +351,8 @@ void list_xml(auto& out) {
     for (auto& test : tests) {
       const auto name = test.test_name();
       const auto loc = test.location();
-      out.write_fmt({"    <testcase name=\"{}\" file=\"{}\" line=\"{}\"/>\n", name, loc.file, loc.line});
+      out.write_fmt(
+          {"    <testcase name=\"{}\" file=\"{}\" line=\"{}\"/>\n", name, loc.file, loc.line});
     }
     out.write_str("  </testsuite>\n");
   }
@@ -411,7 +421,8 @@ void gtest_list(Str uri) {
   if (uri.starts_with("xml:")) {
     const auto xml_path = uri[{4, $}];
 
-    auto xml_file = fs::File::create(xml_path).expect(fmt::Args{"create xml file `{}` failed", xml_path});
+    auto xml_file =
+        fs::File::create(xml_path).expect(fmt::Args{"create xml file `{}` failed", xml_path});
     auto xml_fmter = fmt::Formatter(xml_file);
     gtest::list_xml(xml_fmter);
     return;

@@ -20,8 +20,9 @@ struct ExpFloat {
 auto exp10(int n) -> f64 {
   constexpr u32 TBL_LEN = 32U;
   constexpr f64 EXP_TBL[] = {
-      1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
-      1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22, 1e23, 1e24, 1e25, 1e26, 1e27, 1e28, 1e29, 1e30, 1e31,
+      1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10,
+      1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21,
+      1e22, 1e23, 1e24, 1e25, 1e26, 1e27, 1e28, 1e29, 1e30, 1e31,
   };
 
   auto u = n < 0 ? u32(-n) : u32(n);
@@ -63,7 +64,8 @@ auto frexp10(f64 uflt, int* exp) {
 auto prec_ratio(u32 precision) -> u64 {
   constexpr u64 EXP_10 = u64(1e10);   // 1e10
   constexpr u64 EXP_MAX = u64(1e19);  // 1e19
-  constexpr u64 EXP_TBL[10] = {1U, 10U, 100U, 1000U, 10000U, 100000U, 1000000U, 10000000U, 100000000U, 1000000000U};
+  constexpr u64 EXP_TBL[10] = {
+      1U, 10U, 100U, 1000U, 10000U, 100000U, 1000000U, 10000000U, 100000000U, 1000000000U};
 
   if (precision < 10) return EXP_TBL[precision];
   if (precision < 20) return EXP_10 * EXP_TBL[precision - 10];

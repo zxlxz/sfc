@@ -66,9 +66,7 @@ SFC_TEST(decode_utf8) {
 SFC_TEST(encode_utf16) {
   auto encode = [&](char32_t ch) { return chr::encode_utf16(ch); };
 
-  auto as_u16_slice = [&]<usize N>(const char16_t (&s)[N]) {
-    return Slice{(const u16*)s, N-1};
-  };
+  auto as_u16_slice = [&]<usize N>(const char16_t (&s)[N]) { return Slice{(const u16*)s, N - 1}; };
 
   // BMP
   sfc::assert_eq(encode(U'A').as_slice(), as_u16_slice(u"\u0041"));

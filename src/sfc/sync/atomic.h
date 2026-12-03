@@ -26,7 +26,8 @@ struct Atomic {
 
   template <Ordering order = Ordering::SeqCst>
   void store(T val) noexcept {
-    static_assert(order == Ordering::Relaxed || order == Ordering::Release || order == Ordering::SeqCst);
+    static_assert(order == Ordering::Relaxed || order == Ordering::Release ||
+                  order == Ordering::SeqCst);
     return __atomic_store_n(&_val, val, int(order));
   }
 
@@ -51,14 +52,16 @@ struct Atomic {
   template <Ordering success = Ordering::SeqCst, Ordering failure = Ordering::Acquire>
   auto compare_exchange(T current, T new_val) noexcept -> bool {
     static_assert(success != Ordering::Consume);
-    static_assert(failure != Ordering::Consume && failure != Ordering::Release && failure != Ordering::AcqRel);
+    static_assert(failure != Ordering::Consume && failure != Ordering::Release &&
+                  failure != Ordering::AcqRel);
     return __atomic_compare_exchange_n(&_val, &current, new_val, 0, int(success), int(failure));
   }
 
   template <Ordering success = Ordering::SeqCst, Ordering failure = Ordering::Acquire>
   auto compare_exchange_weak(T current, T new_val) noexcept -> bool {
     static_assert(success != Ordering::Consume);
-    static_assert(failure != Ordering::Consume && failure != Ordering::Release && failure != Ordering::AcqRel);
+    static_assert(failure != Ordering::Consume && failure != Ordering::Release &&
+                  failure != Ordering::AcqRel);
     return __atomic_compare_exchange_n(&_val, &current, new_val, 1, int(success), int(failure));
   }
 };

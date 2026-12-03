@@ -40,7 +40,8 @@ struct Clap::Item {
   bool _is_set = false;
 
  public:
-  Item(Type type, Str desc, Str help, Str hint) : _type{type}, _long_name{desc}, _help{help}, _hint{hint} {
+  Item(Type type, Str desc, Str help, Str hint)
+      : _type{type}, _long_name{desc}, _help{help}, _hint{hint} {
     if (desc.len() == 1) {
       _short_name = desc[0];
       _long_name = {};

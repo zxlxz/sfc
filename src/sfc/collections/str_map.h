@@ -80,7 +80,7 @@ class StrMap {
   }
 
   // trait: serde::Serialize
-  auto serialize(auto&& ser) const  {
+  auto serialize(auto&& ser) const {
     auto imp = ser.serialize_map();
     this->iter().for_each([&](auto&& item) {
       const auto& [key, val] = item;
@@ -90,12 +90,10 @@ class StrMap {
   }
 
   // trait: serde::Deserialize
-  template<class D, class E = typename D::Error>
+  template <class D, class E = typename D::Error>
   static auto deserialize(D& des) -> Result<StrMap<T>, E> {
     auto res = StrMap::new_();
-    auto f = [&](Str key, T val) {
-      (void)res.insert(key, mem::move(val));
-    };
+    auto f = [&](Str key, T val) { (void)res.insert(key, mem::move(val)); };
 
     _TRY(des.as_map().template for_each<T>(f));
     return res;

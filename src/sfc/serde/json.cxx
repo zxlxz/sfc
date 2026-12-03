@@ -95,7 +95,7 @@ SFC_TEST(serde_seq) {
   sfc::assert_eq(json::to_string(Slice{buf, 3}), "[0, 1, 2]");
 
   // des
-   auto s1 = Deserializer{"[]"};
+  auto s1 = Deserializer{"[]"};
   auto res1 = List<int>::deserialize(s1);
   sfc::assert_eq(res1.is_ok(), true);
   sfc::assert_eq(res1.as_ok()->len(), 0U);

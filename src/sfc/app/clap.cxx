@@ -19,7 +19,7 @@ SFC_TEST(clap) {
   sfc::assert_eq(clap.get_flag("help"), Option<bool>{});
   sfc::assert_eq(clap.get_flag("verbose"), Option{true});
 
-  sfc::assert_eq(clap.get("input"),  Option{"a.txt;b.txt"});
+  sfc::assert_eq(clap.get("input"), Option{"a.txt;b.txt"});
   sfc::assert_eq(clap.get("output"), Option{"output.txt"});
   sfc::assert_eq(clap.get("config"), Option{"config.yaml"});
 }

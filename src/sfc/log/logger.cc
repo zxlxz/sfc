@@ -50,7 +50,14 @@ auto time_str(time::SystemTime time) -> Str {
     sbuf.set_len(0);
 
     const auto t = time::DateTime::from_local(time);
-    fmt::write(sbuf, "{04}-{02}-{02} {02}:{02}:{02}.000", t.year, t.month, t.day, t.hour, t.minute, t.second);
+    fmt::write(sbuf,
+               "{04}-{02}-{02} {02}:{02}:{02}.000",
+               t.year,
+               t.month,
+               t.day,
+               t.hour,
+               t.minute,
+               t.second);
   }
 
   if (millis != 0 && sbuf._len > 3) {

@@ -31,7 +31,8 @@ auto DateTime::from_local(SystemTime t) noexcept -> DateTime {
 }
 
 void DateTime::fmt(fmt::Formatter& f) const {
-  f.write_fmt({"{04}-{02}-{02} {02}:{02}:{02}.{06}", year, month, day, hour, minute, second, micros});
+  f.write_fmt(
+      {"{04}-{02}-{02} {02}:{02}:{02}.{06}", year, month, day, hour, minute, second, micros});
 }
 
 }  // namespace sfc::time

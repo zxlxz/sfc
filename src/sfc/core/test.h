@@ -14,7 +14,7 @@ struct AssertCond {
   AssertCond(bool val, SourceLoc loc = SourceLoc::current()) : _val{val}, _loc{loc} {}
 };
 
-inline void assert_(AssertCond cond, const fmt::Fmts& fmts, const auto& ...args) {
+inline void assert_(AssertCond cond, const fmt::Fmts& fmts, const auto&... args) {
   if (cond._val) return;
   panic::panic_fmt(fmt::Args{fmts, args...}, cond._loc);
 }
