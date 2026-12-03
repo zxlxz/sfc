@@ -60,6 +60,17 @@ constexpr auto reduce(B init, auto&& f) -> B {
   return h(seq_t<N>{}), accum;
 }
 
+template <class F>
+struct tap {
+  F _op;
+
+  template <class T>
+  friend auto operator|(T val, const tap& self) -> T {
+    self._op(val);
+    return (T&&)val;
+  }
+};
+
 template <class>
 struct Fn;
 

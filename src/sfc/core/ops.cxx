@@ -67,4 +67,15 @@ SFC_TEST(reduce) {
   sfc::assert_eq(accum_2, 101U);
 }
 
+SFC_TEST(tap) {
+  auto x = 0;
+
+  auto&& y = x | ops::tap([&](int& x) { x += 1; });
+  sfc::assert_eq(x, 0);
+  sfc::assert_eq(y, 1);
+
+  auto z = 2 | ops::tap([&](int& x) { x += 1; });
+  sfc::assert_eq(z, 3);
+}
+
 }  // namespace sfc::ops::test
