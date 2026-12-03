@@ -299,6 +299,10 @@ auto Formatter::spec() const -> Spec {
   return _spec;
 }
 
+void Formatter::set_spec(Spec spec) {
+  _spec = spec;
+}
+
 auto Formatter::type() const -> char {
   return _spec._type;
 }

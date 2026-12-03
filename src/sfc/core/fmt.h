@@ -93,13 +93,12 @@ class Formatter {
 
  public:
   explicit Formatter(auto& out) : _out{out} {}
-  ~Formatter() = default;
-
   Formatter(const Formatter&) = delete;
-  Formatter& operator=(const Formatter&) = delete;
 
  public:
   auto spec() const -> Spec;
+  void set_spec(Spec spec);
+
   auto type() const -> char;
   auto width() const -> Option<u32>;
   auto precision() const -> Option<u32>;

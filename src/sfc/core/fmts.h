@@ -43,6 +43,7 @@ struct Spec {
   }
 
   auto sign(bool is_neg) const -> str::Str;
+
   auto prefix() const -> str::Str;
 
  public:
