@@ -72,105 +72,94 @@ class Variant {
   static constexpr u32 N = sizeof...(T);
   using Inn = Union<T...>;
 
+  template <class U>
+  static consteval auto type_id() {
+    const bool matches[] = {trait::same_<U, T>...};
+    for (auto i = 0U; i < N; ++i) {
+      if (matches[i]) return i;
+    }
+    throw "Type U is not one of the variant types";
+  }
+
   u8 _tag;
   Inn _inn;
 
  public:
   template <trait::any_<T...> U>
   explicit Variant(U arg) noexcept {
-    constexpr auto I = type_index<U>();
+    constexpr auto I = ops::Idx<type_id<U>()>{};
     ptr::write(&I[_inn], mem::move(arg));
     _tag = u8(I.VALUE);
   }
 
   ~Variant() {
     this->map_mut([&](auto& x) { mem::drop(x); });
-    _tag = 0xFF;
   }
 
   Variant(Variant&& other) noexcept : _tag{other._tag} {
-    this->imap([&](auto I) { ptr::write(&I[_inn], mem::move(I[other._inn])); });
+    Variant::imap(_tag, [&](auto I) { ptr::write(&I[_inn], mem::move(I[other._inn])); });
   }
 
   Variant& operator=(Variant&& other) noexcept {
-    if (this != &other) {
-      this->map_mut([&](auto& x) { mem::drop(x); });
-      _tag = other._tag;
-      this->imap([&](auto I) { ptr::write(&I[_inn], mem::move(I[other._inn])); });
-    }
+    mem::swap(*this, other);
     return *this;
   }
 
  public:
   template <class U>
   auto is() const noexcept -> bool {
-    constexpr auto I = type_index<U>();
+    constexpr auto I = ops::Idx<type_id<U>()>{};
     return _tag == I.VALUE;
   }
 
   template <class U>
   auto as() const noexcept -> Option<const U&> {
-    constexpr auto I = type_index<U>();
+    constexpr auto I = ops::Idx<type_id<U>()>{};
     if (_tag != I.VALUE) return {};
     return I[_inn];
   }
 
   template <class U>
   auto as_mut() noexcept -> Option<U&> {
-    constexpr auto I = type_index<U>();
+    constexpr auto I = ops::Idx<type_id<U>()>{};
     if (_tag != I.VALUE) return {};
     return I[_inn];
   }
 
  public:
+  static void imap(u32 idx, auto&& f) {
+    switch (idx) {
+        // clang-format off
+      case 0:  if constexpr(0  < N) f(ops::Idx<0>{}); break;
+      case 1:  if constexpr(1  < N) f(ops::Idx<1>{}); break;
+      case 2:  if constexpr(2  < N) f(ops::Idx<2>{}); break;
+      case 3:  if constexpr(3  < N) f(ops::Idx<3>{}); break;
+      case 4:  if constexpr(4  < N) f(ops::Idx<4>{}); break;
+      case 5:  if constexpr(5  < N) f(ops::Idx<5>{}); break;
+      case 6:  if constexpr(6  < N) f(ops::Idx<6>{}); break;
+      case 7:  if constexpr(7  < N) f(ops::Idx<7>{}); break;
+      case 8:  if constexpr(8  < N) f(ops::Idx<8>{}); break;
+      case 9:  if constexpr(9  < N) f(ops::Idx<9>{}); break;
+      case 10: if constexpr(10 < N) f(ops::Idx<10>{}); break;
+      case 11: if constexpr(11 < N) f(ops::Idx<11>{}); break;
+      case 12: if constexpr(12 < N) f(ops::Idx<12>{}); break;
+      case 13: if constexpr(13 < N) f(ops::Idx<13>{}); break;
+      case 14: if constexpr(14 < N) f(ops::Idx<14>{}); break;
+      case 15: if constexpr(15 < N) f(ops::Idx<15>{}); break;
+        // clang-format on
+    }
+  }
+
   void map(auto&& f) const {
-    this->imap([&](auto I) { f(I[_inn]); });
+    Variant::imap(_tag, [&](auto I) { f(I[_inn]); });
   }
 
   void map_mut(auto&& f) {
-    this->imap([&](auto I) { f(I[_inn]); });
+    Variant::imap(_tag, [&](auto I) { f(I[_inn]); });
   }
 
   void fmt(auto& f) const {
     this->map([&](const auto& x) { fmt::Display::fmt(x, f); });
-  }
-
- private:
-  template <class U>
-  static consteval auto type_index() {
-    static_assert(trait::any_<U, T...>, "Type U must be one of the variant types");
-    constexpr auto f = []() {
-      const bool matches[] = {trait::same_<U, T>...};
-      for (auto i = 0U; i < N; ++i) {
-        if (matches[i]) return i;
-      }
-      return N;
-    };
-    return ops::Idx<f()>{};
-  }
-
-  void imap(auto&& f) const {
-#define IMAP_CASE(I) \
-  if constexpr (I < N) f(ops::Idx<I>{});
-    switch (_tag) {
-      case 0:  IMAP_CASE(0); break;
-      case 1:  IMAP_CASE(1); break;
-      case 2:  IMAP_CASE(2); break;
-      case 3:  IMAP_CASE(3); break;
-      case 4:  IMAP_CASE(4); break;
-      case 5:  IMAP_CASE(5); break;
-      case 6:  IMAP_CASE(6); break;
-      case 7:  IMAP_CASE(7); break;
-      case 8:  IMAP_CASE(8); break;
-      case 9:  IMAP_CASE(9); break;
-      case 10: IMAP_CASE(10); break;
-      case 11: IMAP_CASE(11); break;
-      case 12: IMAP_CASE(12); break;
-      case 13: IMAP_CASE(13); break;
-      case 14: IMAP_CASE(14); break;
-      case 15: IMAP_CASE(15); break;
-    }
-#undef IMAP_CASE
   }
 };
 
