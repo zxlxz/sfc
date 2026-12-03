@@ -23,7 +23,7 @@ Completion:
 InlayHints:
   Enabled: true
   BlockEnd: false
-  Designators: false
+  Designators: true
   DeducedTypes: false
-  ParameterNames: false
+  ParameterNames: true
   DefaultArguments: true
