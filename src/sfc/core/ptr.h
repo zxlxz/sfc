@@ -11,43 +11,26 @@ struct Unique {
  public:
   Unique(T* ptr = nullptr) noexcept : _ptr{ptr} {}
 
-  Unique(Unique&& other) noexcept : _ptr{other._ptr} {
-    other._ptr = nullptr;
-  }
+  Unique(Unique&& other) noexcept : _ptr{other._ptr} { other._ptr = nullptr; }
 
   Unique& operator=(Unique&& other) noexcept {
-    if (this != &other) {
-      _ptr = other._ptr;
-      other._ptr = nullptr;
-    }
+    mem::swap(*this, other);
     return *this;
   }
 
-  auto ptr() const noexcept -> T* {
-    return _ptr;
-  }
+  auto ptr() const noexcept -> T* { return _ptr; }
 
-  auto operator->() const -> const T* {
-    return _ptr;
-  }
+  auto operator->() const -> const T* { return _ptr; }
 
-  auto operator->() -> T* {
-    return _ptr;
-  }
+  auto operator->() -> T* { return _ptr; }
 
-  auto operator*() const -> const T& {
-    return *_ptr;
-  }
+  auto operator*() const -> const T& { return *_ptr; }
 
-  auto operator*() -> T& {
-    return *_ptr;
-  }
+  auto operator*() -> T& { return *_ptr; }
 
  public:
   // trait: ops::Eq
-  auto operator==(const Unique& other) const noexcept -> bool {
-    return _ptr == other._ptr;
-  }
+  auto operator==(const Unique& other) const noexcept -> bool { return _ptr == other._ptr; }
 };
 
 template <class T = void>
@@ -70,22 +53,28 @@ inline auto cast_mut(const T* ptr) noexcept -> T* {
 }
 
 template <class T>
-inline auto read(T* src) noexcept -> T {
-  if constexpr (__is_trivially_copyable(T)) {
+inline auto read(const T* src) noexcept -> T {
+  union Proxy {
+    T val;
+    Proxy(const T& src) { __builtin_memcpy((void*)&val, (const void*)&src, sizeof(T)); }
+    ~Proxy() { val.~T(); }
+  };
+
+  if constexpr (trait::tv_copy_<T>) {
     return *src;
   } else {
-    auto ret = mem::move(*src);
-    src->~T();
-    return ret;
+    return (T&&)(Proxy{*src}.val);
   }
 }
 
 template <class T>
 inline void write(T* dst, T val) noexcept {
-  if constexpr (__is_trivially_copyable(T)) {
-    *dst = val;
-  } else {
-    new (dst) T(mem::move(val));
+  __builtin_memcpy((void*)dst, (const void*)&val, sizeof(T));
+
+  // forget(val)
+  if constexpr (!trait::tv_copy_<T>) {
+    alignas(T) u8 buf[sizeof(T)];
+    new (buf) auto{(T&&)val};
   }
 }
 

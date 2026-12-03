@@ -25,15 +25,8 @@ struct Layout {
   }
 
  public:
-  constexpr auto operator==(const Layout& other) const -> bool {
-    return size == other.size && align == other.align;
-  }
+  constexpr auto operator==(const Layout& other) const -> bool { return size == other.size && align == other.align; }
 };
-
-template <class T>
-inline auto move(T& x) noexcept -> T&& {
-  return static_cast<T&&>(x);
-}
 
 template <class T>
 inline void drop(T& x) {
@@ -41,16 +34,8 @@ inline void drop(T& x) {
 }
 
 template <class T>
-inline void swap(T& x, T& y) noexcept {
-  if (&x == &y) return;
-
-  if constexpr (requires { x.swap(y); }) {
-    x.swap(y);
-  } else {
-    auto z = static_cast<T&&>(x);
-    x = static_cast<T&&>(y);
-    y = static_cast<T&&>(z);
-  }
+inline auto move(T& x) noexcept -> T&& {
+  return static_cast<T&&>(x);
 }
 
 template <class T>
@@ -60,9 +45,9 @@ inline void assign(T& dst, T src) noexcept {
 
 template <class T>
 inline auto replace(T& dst, T src) noexcept -> T {
-  auto tmp = static_cast<T&&>(dst);
+  auto res = static_cast<T&&>(dst);
   dst = static_cast<T&&>(src);
-  return tmp;
+  return res;
 }
 
 template <class T>
@@ -70,6 +55,15 @@ inline auto take(T& dst) noexcept -> T {
   auto res = static_cast<T&&>(dst);
   dst = T{};
   return res;
+}
+
+template <class T>
+inline void swap(T& x, T& y) noexcept {
+  if (&x == &y) return;
+  alignas(T) u8 pz[sizeof(T)];
+  __builtin_memcpy((void*)pz, (void*)&x, sizeof(T));
+  __builtin_memcpy((void*)&x, (void*)&y, sizeof(T));
+  __builtin_memcpy((void*)&y, (void*)pz, sizeof(T));
 }
 
 }  // namespace sfc::mem

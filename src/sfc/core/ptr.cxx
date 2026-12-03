@@ -2,35 +2,39 @@
 
 namespace sfc::ptr::test {
 
-struct Cnt {
-  int ctor = 0;
-  int dtor = 0;
+struct LifeCnt {
+  int* _cnt;
 
  public:
-  auto operator==(const Cnt& other) const {
-    return ctor == other.ctor && dtor == other.dtor;
+  LifeCnt(int& cnt) : _cnt{&cnt} {
+    *_cnt += 1;
   }
 
-  void fmt(auto& f) const {
-    f.write_fmt({"({},{})", ctor, dtor});
+  ~LifeCnt() {
+    *_cnt -= 1;
+  }
+
+  LifeCnt(const LifeCnt& other) noexcept : _cnt{other._cnt} {
+    *_cnt += 1;
   }
 };
 
 struct RefCnt {
-  Cnt* _cnt;
+  int* _cnt;
 
  public:
-  RefCnt(Cnt& cnt) : _cnt{&cnt} {
-    _cnt->ctor += 1;
+  RefCnt(int& cnt) : _cnt{&cnt} {
+    *_cnt += 1;
   }
 
   ~RefCnt() {
-    if (_cnt) _cnt->dtor += 1;
-    _cnt = nullptr;
+    if (_cnt != nullptr) {
+      *_cnt -= 1;
+    }
   }
 
   RefCnt(RefCnt&& other) noexcept : _cnt{other._cnt} {
-    if (_cnt) _cnt->ctor += 1;
+    other._cnt = nullptr;
   }
 };
 
@@ -51,44 +55,71 @@ SFC_TEST(unique) {
   sfc::assert_eq(u2_ptr, nullptr);
 }
 
-SFC_TEST(write) {
-  auto cnt = Cnt{};
+SFC_TEST(read_write_ref) {
+  int cnt = 0;
 
-  usize buf[1];
-  auto ptr = ptr::cast<RefCnt>(buf);
+  alignas(RefCnt) char buf[sizeof(RefCnt)];
+  auto dst = ptr::cast<RefCnt>(buf);
+
   {
-    ptr::write(ptr, RefCnt{cnt});
-    sfc::assert_eq(cnt, Cnt{2, 1});
+    ptr::write(dst, RefCnt{cnt});
+    sfc::assert_eq(cnt, 1);
   }
+
+  {
+    auto tmp = ptr::read(dst);
+    sfc::assert_eq(cnt, 1);
+  }
+
+  sfc::assert_eq(cnt, 0);
 }
 
-SFC_TEST(read) {
-  auto cnt = Cnt{};
+SFC_TEST(read_write_life) {
+  int cnt = 0;
 
-  auto t = RefCnt{cnt};
-  sfc::assert_eq(cnt, Cnt{1, 0});
+  alignas(LifeCnt) char buf[sizeof(LifeCnt)];
+  auto dst = ptr::cast<LifeCnt>(buf);
+
   {
-    auto a = ptr::read(&t);
-    sfc::assert_eq(cnt, Cnt{2, 1});
+    ptr::write(dst, LifeCnt{cnt});
+    sfc::assert_eq(cnt, 1);
   }
-  sfc::assert_eq(cnt, Cnt{2, 2});
-}
 
-SFC_TEST(write_bytes) {
-  auto x = u32{0U};
-  ptr::write_bytes(&x, 1, 1);
-  sfc::assert_eq(x, 0x01010101U);
+  {
+    auto tmp = ptr::read(dst);
+    sfc::assert_eq(cnt, 1);
+  }
+
+  sfc::assert_eq(cnt, 0);
 }
 
 SFC_TEST(drop_in_place) {
-  auto cnt = Cnt{};
+  int cnt = 0;
 
-  {
-    auto t = RefCnt{cnt};
-    sfc::assert_eq(cnt, Cnt{1, 0});
-    ptr::drop_in_place(&t);
-    sfc::assert_eq(cnt, Cnt{1, 1});
-  }
+  alignas(RefCnt) char buf[sizeof(RefCnt)];
+  auto* p = new (buf) RefCnt{cnt};
+  sfc::assert_eq(cnt, 1);
+
+  // drop (p, 0)
+  ptr::drop_in_place(p, 0);
+  sfc::assert_eq(cnt, 1);
+
+  // drop(p, 1)
+  ptr::drop_in_place(p);
+  sfc::assert_eq(cnt, 0);
+}
+
+SFC_TEST(write_bytes) {
+  union {
+    u32 v2u;
+    u8 v8b[4];
+  };
+
+  ptr::write_bytes(&v2u, 0x01, 1);
+  sfc::assert_eq(v8b[0], 0x01);
+  sfc::assert_eq(v8b[1], 0x01);
+  sfc::assert_eq(v8b[2], 0x01);
+  sfc::assert_eq(v8b[3], 0x01);
 }
 
 SFC_TEST(copy) {
