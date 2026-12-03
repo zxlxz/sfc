@@ -44,15 +44,7 @@ class OptionStorage {
   }
 
   OptionStorage& operator=(OptionStorage&& other) noexcept {
-    if (this != &other) {
-      if (_tag == other._tag) {
-        _tag ? mem::swap(_val, other._val) : void();
-      } else {
-        _tag ? mem::drop(_val) : void();
-        _tag = other._tag;
-        _tag ? ptr::write(&_val, mem::move(other._val)) : void();
-      }
-    }
+    mem::swap(*this, other);
     return *this;
   }
 

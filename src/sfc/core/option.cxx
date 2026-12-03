@@ -112,7 +112,7 @@ SFC_TEST(and_then) {
 SFC_TEST(or_else) {
   auto make_opt = [] { return Option{1}; };
 
-  sfc::assert_eq( Option<int>{}.or_else(make_opt), Option{1});
+  sfc::assert_eq(Option<int>{}.or_else(make_opt), Option{1});
   sfc::assert_eq(Option{10}.or_else(make_opt), Option{10});
 }
 

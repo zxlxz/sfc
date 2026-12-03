@@ -50,15 +50,7 @@ class ResultStorage {
   }
 
   ResultStorage& operator=(ResultStorage&& other) noexcept {
-    if (this != &other) {
-      if (_tag == other._tag) {
-        _tag == 0 ? mem::swap(_ok, other._ok) : mem::swap(_err, other._err);
-      } else {
-        _tag == 0 ? mem::drop(_ok) : mem::drop(_err);
-        _tag = other._tag;
-        _tag == 0 ? ptr::write(&_ok, mem::move(other._ok)) : ptr::write(&_err, mem::move(other._err));
-      }
-    }
+    mem::swap(*this, other);
     return *this;
   }
 
