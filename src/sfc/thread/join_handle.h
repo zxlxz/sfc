@@ -56,7 +56,8 @@ class Scope {
 
  public:
   void spawn(auto f) {
-    _handles.push(Builder{}.spawn(mem::move(f)));
+    auto thrd = Builder{}.spawn(mem::move(f));
+    _handles.push(mem::move(thrd));
   }
 };
 

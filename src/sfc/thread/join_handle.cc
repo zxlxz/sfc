@@ -26,9 +26,7 @@ JoinHandle::JoinHandle(JoinHandle&& other) noexcept : _inn{other._inn} {
 }
 
 JoinHandle& JoinHandle::operator=(JoinHandle&& other) noexcept {
-  if (this != &other) {
-    mem::swap(_inn, other._inn);
-  }
+  mem::swap(*this, other);
   return *this;
 }
 

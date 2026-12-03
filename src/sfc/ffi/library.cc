@@ -15,9 +15,7 @@ Library::~Library() {
 Library::Library(Library&& other) noexcept : _handle{mem::take(other._handle)} {}
 
 auto Library::operator=(Library&& other) noexcept -> Library& {
-  if (this != &other) {
-    mem::swap(_handle, other._handle);
-  }
+  mem::swap(*this, other);
   return *this;
 }
 
