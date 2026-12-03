@@ -84,4 +84,4 @@ namespace sfc::io::test {   // replace `io` with your module
 
 ## Notes
 
-- to keep move assignment `noexcept`, don't call desctructor directly, use `mem::swap` instead.
+- Move assignment use `mem::swap` to swap the contents of `*this` and `other`, instead of calling the destructor directly, to keep it `noexcept`.

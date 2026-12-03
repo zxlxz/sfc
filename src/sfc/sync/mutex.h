@@ -1,34 +1,25 @@
 #pragma once
 
-#include "sfc/alloc.h"
+#include "sfc/sync/atomic.h"
 
 namespace sfc::sync {
 
-class Mutex {
-  class Inn;
-  Box<Inn> _inn{};
+struct RawMutex {
+  Atomic<u32> _state{0};
 
  public:
-  explicit Mutex() noexcept;
-  ~Mutex() noexcept;
-  Mutex(Mutex&& other) noexcept;
-  Mutex& operator=(Mutex&&) noexcept;
-
- public:
-  class Guard;
-  auto lock() const noexcept -> Guard;
-  auto try_lock() const noexcept -> Option<Guard>;
+  void lock();
+  void unlock();
+  auto try_lock() -> bool;
 };
 
-class ReentrantLock {
-  class Inn;
-  Box<Inn> _inn{};
+class Mutex {
+  mutable RawMutex _inn;
 
  public:
-  explicit ReentrantLock() noexcept;
-  ~ReentrantLock() noexcept;
-  ReentrantLock(ReentrantLock&&) noexcept;
-  ReentrantLock& operator=(ReentrantLock&&) noexcept;
+  Mutex() = default;
+  Mutex(Mutex&&) noexcept = default;
+  Mutex(const Mutex&) = delete;
 
  public:
   class Guard;
@@ -37,26 +28,45 @@ class ReentrantLock {
 };
 
 class Mutex::Guard {
-  Inn* _inn{nullptr};
+  friend class Mutex;
+  friend class Condvar;
+  RawMutex* _mtx{nullptr};
+  Guard(RawMutex& mtx) noexcept;
 
  public:
-  Guard(Inn& mtx) noexcept;
-  Guard(Guard&&) noexcept;
   ~Guard() noexcept;
-  Guard& operator=(Guard&&) noexcept = delete;
+  Guard(Guard&&) noexcept;
+  Guard& operator=(Guard&&) noexcept;
+};
+
+class ReentrantLock {
+  struct Inn {
+    RawMutex _mtx{};
+    Atomic<u32> _tid{0};
+    Atomic<u32> _cnt{0};
+  };
+  mutable Inn _inn;
 
  public:
-  auto inner() const -> Inn&;
+  ReentrantLock() = default;
+  ReentrantLock(ReentrantLock&&) noexcept = default;
+  ReentrantLock(const ReentrantLock&) = delete;
+
+ public:
+  class Guard;
+  auto lock() const noexcept -> Guard;
+  auto try_lock() const noexcept -> Option<Guard>;
 };
 
 class ReentrantLock::Guard {
+  friend class ReentrantLock;
   Inn* _inn{nullptr};
+  Guard(Inn& inn) noexcept;
 
  public:
-  Guard(Inn& inn) noexcept;
-  Guard(Guard&&) noexcept;
   ~Guard() noexcept;
-  Guard& operator=(Guard&&) noexcept = delete;
+  Guard(Guard&& other) noexcept;
+  Guard& operator=(Guard&&) noexcept;
 };
 
 }  // namespace sfc::sync

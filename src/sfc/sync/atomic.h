@@ -1,6 +1,6 @@
 #pragma once
 
-#include "sfc/core/mem.h"
+#include "sfc/core.h"
 
 namespace sfc::sync {
 

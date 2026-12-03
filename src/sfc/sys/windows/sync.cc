@@ -1,4 +1,5 @@
 #include <Windows.h>
+#pragma comment(lib, "synchronization.lib")
 #undef min
 #undef max
 
@@ -6,49 +7,26 @@
 
 namespace sfc::sys::windows {
 
-Mutex::Mutex() {
-  ::InitializeSRWLock(&_raw);
+auto futex_try_wait(AtomicU32& addr, u32 expected, u32 ms) noexcept -> bool {
+  const auto ret = ::WaitOnAddress(&addr, &expected, sizeof(u32), ms);
+  return ret != WAIT_TIMEOUT;
 }
 
-Mutex::~Mutex() {}
-
-void Mutex::lock() {
-  ::AcquireSRWLockExclusive(&_raw);
+void futex_wait(AtomicU32& addr, u32 expected) noexcept {
+  (void)futex_try_wait(addr, expected, INFINITE);
 }
 
-void Mutex::unlock() {
-  ::ReleaseSRWLockExclusive(&_raw);
+auto futex_wait_timeout(AtomicU32& addr, u32 expected, time::Duration dur) noexcept -> bool {
+  const auto dur_ms = num::saturating_cast<u32>(dur.as_millis());
+  return futex_try_wait(addr, expected, dur_ms);
 }
 
-auto Mutex::try_lock() -> bool {
-  const auto ret = ::TryAcquireSRWLockExclusive(&_raw);
-  return bool(ret);
+void futex_wake_one(AtomicU32& addr) noexcept {
+  ::WakeByAddressSingle(&addr);
 }
 
-Condvar::Condvar() {
-  ::InitializeConditionVariable(&_raw);
-}
-
-Condvar::~Condvar() {}
-
-void Condvar::notify_one() {
-  ::WakeConditionVariable(&_raw);
-}
-
-void Condvar::notify_all() {
-  ::WakeAllConditionVariable(&_raw);
-}
-
-void Condvar::wait(Mutex& mtx) {
-  (void)::SleepConditionVariableSRW(&_raw, &mtx._raw, INFINITE, 0);
-}
-
-auto Condvar::wait_timeout(Mutex& mtx, time::Duration dur) -> bool {
-  const auto ms_u64 = dur.as_millis();
-  const auto ms_u32 = ms_u64 < INFINITE ? u32(ms_u64) : INFINITE;
-
-  const auto ret = ::SleepConditionVariableSRW(&_raw, &mtx._raw, ms_u32, 0);
-  return bool(ret);
+void futex_wake_all(AtomicU32& addr) noexcept {
+  ::WakeByAddressAll(&addr);
 }
 
 }  // namespace sfc::sys::windows

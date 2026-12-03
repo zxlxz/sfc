@@ -1,44 +1,15 @@
 #pragma once
 
-#include <pthread.h>
 #include "sfc/core.h"
+#include "sfc/sync/atomic.h"
 
 namespace sfc::sys::posix {
 
-class Condvar;
+using AtomicU32 = sync::Atomic<u32>;
 
-class Mutex {
-  friend class Condvar;
-  pthread_mutex_t _raw;
-
- public:
-  explicit Mutex();
-  ~Mutex();
-
-  Mutex(const Mutex&) = delete;
-  Mutex& operator=(const Mutex&) = delete;
-
- public:
-  void lock();
-  void unlock();
-  auto try_lock() -> bool;
-};
-
-class Condvar {
-  pthread_cond_t _raw;
-
- public:
-  explicit Condvar();
-  ~Condvar();
-
-  Condvar(const Condvar&) = delete;
-  Condvar& operator=(const Condvar&) = delete;
-
- public:
-  void notify_one();
-  void notify_all();
-  void wait(Mutex& mtx);
-  auto wait_timeout(Mutex& mtx, time::Duration dur) -> bool;
-};
+void futex_wait(AtomicU32& addr, u32 expected) noexcept;
+auto futex_wait_timeout(AtomicU32& addr, u32 expected, time::Duration dur) noexcept -> bool;
+void futex_wake_one(AtomicU32& addr) noexcept;
+void futex_wake_all(AtomicU32& addr) noexcept;
 
 }  // namespace sfc::sys::posix

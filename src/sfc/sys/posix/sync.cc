@@ -1,116 +1,111 @@
 #include <errno.h>
-#include <pthread.h>
+#include <time.h>
+#include <unistd.h>
+
+#ifdef __linux__
+#include <linux/futex.h>
+#include <sys/syscall.h>
+#endif
+
+#if defined(__APPLE__)
+extern "C" {
+int __ulock_wait2(uint32_t op, void* addr, uint64_t val, uint64_t timeout_ns, uint64_t val2);
+int __ulock_wake(uint32_t op, void* addr, uint64_t wake_val);
+}
+#endif
 
 #include "sfc/sys/posix/sync.h"
 
 namespace sfc::sys::posix {
 
-class CondAttr {
-  friend class Condvar;
-  pthread_condattr_t _raw;
+using timespec_t = struct ::timespec;
 
- public:
+#if defined(__APPLE__)
+constexpr u32 UL_COMPARE_AND_WAIT = 1;
+constexpr u32 ULF_WAKE_ALL = 0x00000100;
+constexpr u32 ULF_NO_ERRNO = 0x01000000;
+#endif
+
+namespace detail {
+
+auto futex_time_now() noexcept -> u64 {
 #ifdef __APPLE__
-  static constexpr auto kClockId = CLOCK_REALTIME;
+  const auto nsec = ::clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
 #else
-  static constexpr auto kClockId = CLOCK_MONOTONIC;
+  auto ts = timespec_t{};
+  (void)::clock_gettime(CLOCK_MONOTONIC, &ts);
+  const auto nsec = u64(ts.tv_sec) * time::NANOS_PER_SEC + u64(ts.tv_nsec);
 #endif
+  return nsec;
+}
 
- public:
-  explicit CondAttr() {
-    (void)::pthread_condattr_init(&_raw);
+auto futex_try_wait(AtomicU32& addr, u32 expected, u64 nsec) noexcept -> int {
+#ifdef __APPLE__
+  constexpr int op = UL_COMPARE_AND_WAIT | ULF_NO_ERRNO;
+  const auto ret = ::__ulock_wait2(op, &addr._val, expected, nsec, 0);
+  return ret >= 0 ? 0 : -ret;
+#else
+  constexpr int op = FUTEX_WAIT_PRIVATE;
+  const auto ts = timespec_t{.tv_sec = time_t(nsec / time::NANOS_PER_SEC),
+                             .tv_nsec = long(nsec % time::NANOS_PER_SEC)};
+  const auto* ts_ptr = nsec > 0 ? &ts : nullptr;
 
-#ifndef __APPLE__
-    (void)::pthread_condattr_setclock(&_raw, kClockId);
+  const auto ret = ::syscall(SYS_futex, &addr._val, op, expected, ts_ptr, nullptr, 0UL);
+  return ret == 0 ? 0 : errno;
 #endif
-  }
-
-  ~CondAttr() {
-    (void)::pthread_condattr_destroy(&_raw);
-  }
-
-  CondAttr(const CondAttr&) = delete;
-  CondAttr& operator=(const CondAttr&) = delete;
-};
-
-Mutex::Mutex() {
-  (void)::pthread_mutex_init(&_raw, nullptr);
 }
 
-Mutex::~Mutex() {
-  (void)::pthread_mutex_destroy(&_raw);
+void futex_wake(AtomicU32& addr, bool all = false) noexcept {
+#ifdef __APPLE__
+  const u32 op = UL_COMPARE_AND_WAIT | ULF_NO_ERRNO | (all ? ULF_WAKE_ALL : 0);
+  (void)::__ulock_wake(op, &addr._val, 0);
+#else
+  constexpr int op = FUTEX_WAKE_PRIVATE;
+  const int cnt = all ? num::max_value<i32>() : 1;
+  (void)::syscall(SYS_futex, &addr._val, op, cnt, nullptr, nullptr, 0UL);
+#endif
 }
 
-void Mutex::lock() {
-  if (auto err = ::pthread_mutex_lock(&_raw); err != 0) {
-    panic::panic_fmt({"sync::Mutex::lock: failed, err={}", err});
+}  // namespace detail
+
+void futex_wait(AtomicU32& addr, u32 expected) noexcept {
+  while (addr.load<sync::Ordering::Relaxed>() == expected) {
+    (void)detail::futex_try_wait(addr, expected, 0);
   }
 }
 
-void Mutex::unlock() {
-  if (auto err = ::pthread_mutex_unlock(&_raw); err != 0) {
-    panic::panic_fmt({"sync::Mutex::unlock: failed, err={}", err});
+auto futex_wait_timeout(AtomicU32& addr, u32 expected, time::Duration dur) noexcept -> bool {
+  if (addr.load<sync::Ordering::Relaxed>() != expected) {
+    return true;
   }
-}
 
-auto Mutex::try_lock() -> bool {
-  if (auto err = ::pthread_mutex_trylock(&_raw); err != 0) {
-    if (err != EBUSY) {
-      panic::panic_fmt({"sync::Mutex::try_lock: failed, err={}", err});
-    }
+  if (dur.as_nanos() == 0) {
     return false;
+  }
+
+  const u64 time_start = detail::futex_time_now();
+  const u64 time_end = num::saturating_add(time_start, dur.as_nanos());
+
+  while (addr.load<sync::Ordering::Relaxed>() == expected) {
+    const u64 time_current = detail::futex_time_now();
+    if (time_current >= time_end) {
+      return false;
+    }
+
+    const int err = detail::futex_try_wait(addr, expected, time_end - time_current);
+    if (err == ETIMEDOUT) {
+      return false;
+    }
   }
   return true;
 }
 
-Condvar::Condvar() {
-  auto attr = CondAttr{};
-  (void)::pthread_cond_init(&_raw, &attr._raw);
+void futex_wake_one(AtomicU32& val) noexcept {
+  detail::futex_wake(val, false);
 }
 
-Condvar::~Condvar() {
-  (void)::pthread_cond_destroy(&_raw);
-}
-
-void Condvar::notify_one() {
-  if (auto err = ::pthread_cond_signal(&_raw); err != 0) {
-    panic::panic_fmt({"sync::Condvar::notify_one: failed, err={}", err});
-  }
-}
-
-void Condvar::notify_all() {
-  if (auto err = ::pthread_cond_broadcast(&_raw); err != 0) {
-    panic::panic_fmt({"sync::Condvar::notify_all: failed, err={}", err});
-  }
-}
-
-void Condvar::wait(Mutex& mtx) {
-  if (auto err = ::pthread_cond_wait(&_raw, &mtx._raw); err != 0) {
-    panic::panic_fmt({"sync::Condvar::wait: failed, err={}", err});
-  }
-}
-
-auto Condvar::wait_timeout(Mutex& mtx, time::Duration dur) -> bool {
-  struct timespec sys_time{};
-  if (::clock_gettime(CondAttr::kClockId, &sys_time) == -1) {
-    panic::panic_fmt({"sync::Condvar::wait_timeout: clock_gettime failed, err={}", errno});
-  }
-
-  sys_time.tv_sec += dur.as_secs();
-  sys_time.tv_nsec += dur.subsec_nanos();
-  if (sys_time.tv_nsec >= long(time::NANOS_PER_SEC)) {
-    sys_time.tv_sec += 1;
-    sys_time.tv_nsec -= long(time::NANOS_PER_SEC);
-  }
-
-  if (auto err = ::pthread_cond_timedwait(&_raw, &mtx._raw, &sys_time); err != 0) {
-    if (err != ETIMEDOUT) {
-      panic::panic_fmt({"sync::Condvar::wait_timeout: failed, err={}", err});
-    }
-    return false;
-  }
-
-  return true;
+void futex_wake_all(AtomicU32& addr) noexcept {
+  detail::futex_wake(addr, true);
 }
 
 }  // namespace sfc::sys::posix

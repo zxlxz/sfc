@@ -1,22 +1,19 @@
 #pragma once
 
 #include "sfc/sync/mutex.h"
-#include "sfc/time.h"
-#include "sfc/alloc.h"
 
 namespace sfc::sync {
 
 class Condvar {
-  class Inn;
-  Box<Inn> _inn{};
+  Atomic<u32> _seq{0};
+  Atomic<u32> _waiters{0};
 
  public:
-  explicit Condvar() noexcept;
-  ~Condvar() noexcept;
+  Condvar() = default;
+  Condvar(Condvar&&) noexcept = default;
+  Condvar(const Condvar&) = delete;
 
-  Condvar(Condvar&&) noexcept;
-  Condvar& operator=(Condvar&&) noexcept;
-
+ public:
   void notify_one() noexcept;
   void notify_all() noexcept;
 
