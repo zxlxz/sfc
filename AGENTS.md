@@ -15,6 +15,7 @@ cmake --build build           # build
 ./build/bin/sfc-test --gtest_filter 'sfc::alloc::test.*'            # one module
 ./build/bin/sfc-test --gtest_filter 'sfc::alloc::test.global_grow'  # one test
 
+clang --std=c++23 -O2 -Isrc <source.cc> -S -o <target.s>                # codegen
 ```
 
 - A filter is `sfc::<mod>::test.<name>` or `sfc::<mod>::test.*`. Join several with `:` or `;`.

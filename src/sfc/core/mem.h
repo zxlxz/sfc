@@ -59,6 +59,10 @@ inline auto take(T& dst) noexcept -> T {
   return res;
 }
 
+// all sfc types are reallocatable via memcpy-based swap
+// so we can implement swap using memcpy safely
+// usage:
+//  - `swap(*this, other)` to impl `T::operator=(T&& other) noexcept`
 template <class T>
 inline void swap(T& x, T& y) noexcept {
   if (&x == &y) return;
