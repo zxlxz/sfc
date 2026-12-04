@@ -4,6 +4,8 @@
 
 namespace sfc::fmt {
 
+struct Formatter;
+
 template <class T>
 struct XArg;
 
@@ -151,7 +153,21 @@ struct Fmts {
   }
 };
 
-struct Formatter;
+struct Args {
+  static constexpr u32 kMaxLen = 16U;
+  using Func = void (*)(const void* self, Formatter& fmt);
+  const Fmts& _fmts;
+  const Func* _func = nullptr;
+  const void* _args[kMaxLen] = {};
+
+ public:
+  Args(const Fmts& fmts, const auto&... args);
+
+ public:
+  void fmt(auto& f) const {
+    f.write_fmt(*this);
+  }
+};
 
 struct Debug {
   static void fmt(bool self, Formatter& f);
@@ -209,22 +225,6 @@ struct Display {
   template <usize N>
   static void fmt(const char (&v)[N], auto& f) {
     f.pad(v);
-  }
-};
-
-struct Args {
-  static constexpr u32 kMaxLen = 16U;
-  using Func = void (*)(const void* self, Formatter& fmt);
-  const Fmts& _fmts;
-  const Func* _func = nullptr;
-  const void* _args[kMaxLen] = {};
-
- public:
-  Args(const Fmts& fmts, const auto&... args);
-
- public:
-  void fmt(auto& f) const {
-    f.write_fmt(*this);
   }
 };
 

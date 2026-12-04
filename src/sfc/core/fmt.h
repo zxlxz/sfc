@@ -107,6 +107,11 @@ struct Formatter::DebugTuple {
     return *this;
   }
 
+  auto fields(auto&& iter) -> DebugTuple& {
+    iter.for_each([&](auto&& val) { this->field(val); });
+    return *this;
+  }
+
   void finish() {
     _blk.finish("(", ")");
   }
@@ -179,6 +184,15 @@ struct Formatter::DebugStruct {
 
   void finish() {
     _blk.finish("{", "}");
+  }
+};
+
+template <class F>
+struct XFmt {
+  mutable F _fmt;
+
+  void fmt(auto& f) const {
+    _fmt(f);
   }
 };
 

@@ -29,6 +29,11 @@ SFC_TEST(xarg) {
   sfc::assert_eq(format("{+.1f}", z1), "+3.0-4.0i");
 }
 
+SFC_TEST(xfmt) {
+  auto f = [](auto& f) { f.write_str("hello"); };
+  sfc::assert_eq(format("{}", XFmt{f}), "hello");
+}
+
 SFC_TEST(list) {
   int a1[] = {1, 2, 3};
   sfc::assert_eq(format("{}", Slice{a1, 0}), "[]");

@@ -153,13 +153,6 @@ void Formatter::Block::entry(Str begin) {
   _fields += 1;
 }
 
-void Formatter::Block::indent() {
-  constexpr u32 kTabSize = 2U;
-
-  const auto space_count = _fmt._depth * kTabSize;
-  _fmt.write_pad(' ', space_count);
-}
-
 void Formatter::Block::finish(Str begin, Str end) {
   const auto is_pretty = _fmt._spec._alt == '#';
   const auto has_fields = _fields > 0;
@@ -175,6 +168,13 @@ void Formatter::Block::finish(Str begin, Str end) {
   }
 
   _fmt.write_str(end);
+}
+
+void Formatter::Block::indent() {
+  constexpr u32 kTabSize = 2U;
+
+  const auto space_count = _fmt._depth * kTabSize;
+  _fmt.write_pad(' ', space_count);
 }
 
 void Formatter::DebugMap::key(Str key) {
