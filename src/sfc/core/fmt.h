@@ -249,13 +249,13 @@ struct Formatter::DebugStruct {
 
 Args::Args(const Fmts& fmts, const auto&... args) : _fmts{fmts}, _args{&args...} {
   static_assert(sizeof...(args) <= kMaxLen, "fmt::Args: too many arguments, should(<= 16)");
-
-  auto f = []<class Self>(const Self&) -> Func {
-    return [](const void* p, Formatter& f) { Display::fmt(*(Self*)p, f); };
-  };
-
-  static const Func kFuncList[kMaxLen] = {f(args)...};
-  _func = kFuncList;
+  if constexpr (sizeof...(args) > 0) {
+    [[maybe_unused]] const auto f = []<class Self>(const Self&) -> Func {
+      return [](const void* p, Formatter& f) { Display::fmt(*(Self*)p, f); };
+    };
+    static const Func kFuncList[] = {f(args)...};
+    _func = kFuncList;
+  }
 }
 
 // macro: write!(out, arg...)

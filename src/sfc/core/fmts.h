@@ -155,7 +155,7 @@ struct Args {
   static constexpr u32 kMaxLen = 16U;
   using Func = void (*)(const void* self, Formatter& fmt);
   const Fmts& _fmts;
-  const Func* _func;
+  const Func* _func = nullptr;
   const void* _args[kMaxLen] = {};
 
  public:
