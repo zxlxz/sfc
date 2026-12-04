@@ -28,77 +28,12 @@ class Write {
   void write_str(Str s);
 };
 
-struct Debug {
-  static void fmt(bool self, Formatter& f);
-
-  static void fmt(char self, Formatter& f);
-  static void fmt(char16_t self, Formatter& f);
-  static void fmt(char32_t self, Formatter& f);
-
-  static void fmt(unsigned char self, Formatter& f);
-  static void fmt(signed char self, Formatter& f);
-
-  static void fmt(short self, Formatter& f);
-  static void fmt(unsigned short self, Formatter& f);
-
-  static void fmt(int self, Formatter& f);
-  static void fmt(unsigned int self, Formatter& f);
-
-  static void fmt(long self, Formatter& f);
-  static void fmt(unsigned long self, Formatter& f);
-
-  static void fmt(unsigned long long self, Formatter& f);
-  static void fmt(long long self, Formatter& f);
-
-  static void fmt(float self, Formatter& f);
-  static void fmt(double self, Formatter& f);
-
-  static void fmt(nullptr_t self, Formatter& f);
-  static void fmt(const void* self, Formatter& f);
-  static void fmt(const char* self, Formatter& f);
-
-  template <trait::enum_ Self>
-  static void fmt(const Self self, auto& f) {
-    using I = __underlying_type(Self);
-    if constexpr (requires { to_str(self); }) {
-      f.write_str(to_str(self));
-    } else {
-      f.write_fmt({"{}({})", reflect::type_name<Self>(), I(self)});
-    }
-  }
-
-  template <class T, usize N>
-  static void fmt(const T (&v)[N], auto& f) {
-    if constexpr (trait::same_<T, char>) {
-      f.pad(Str{v, N});
-    } else {
-      Slice{v}.fmt(f);
-    }
-  }
-};
-
-template <class T>
-void Display::fmt(const T& _self, auto& f) {
-  if constexpr (trait::class_<T>) {
-    _self.fmt(f);
-  } else {
-    Debug::fmt(_self, f);
-  }
-}
-
-class Formatter {
+struct Formatter {
   Write _out;
   Spec _spec = {};
   u16 _depth = 0;
 
  public:
-  explicit Formatter(auto& out) : _out{out} {}
-  Formatter(const Formatter&) = delete;
-
- public:
-  auto spec() const -> Spec;
-  void set_spec(Spec spec);
-
   auto type() const -> char;
   auto width() const -> Option<u32>;
   auto precision() const -> Option<u32>;
@@ -244,6 +179,20 @@ struct Formatter::DebugStruct {
 
   void finish() {
     _blk.finish("{", "}");
+  }
+};
+
+template <class T>
+struct XArg {
+  Spec _spec;
+  const T& _val;
+
+ public:
+  void fmt(auto& f) const {
+    const auto old_spec = f._spec;
+    f._spec = _spec;
+    Display::fmt(_val, f);
+    f._spec = old_spec;
   }
 };
 

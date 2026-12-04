@@ -9,6 +9,15 @@ enum E {
   EB,
 };
 
+auto to_str(E val) -> Str {
+  switch (val) {
+    case E0: return "E0";
+    case EA: return "EA";
+    case EB: return "EB";
+    default: return "Unknown";
+  }
+}
+
 SFC_TEST(simple) {
   using Res = result::Result<int, E>;
 

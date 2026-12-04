@@ -4,11 +4,8 @@
 
 namespace sfc::fmt {
 
-class Formatter;
-
-struct Display {
-  static void fmt(const auto& self, auto& f);
-};
+template <class T>
+struct XArg;
 
 struct Spec {
   char _fill = 0;
@@ -47,14 +44,19 @@ struct Spec {
   auto prefix() const -> str::Str;
 
  public:
+  template <class T>
+  auto operator%(const T& val) const -> XArg<T> {
+    return {*this, val};
+  }
+
+ public:
   struct Parser {
     const char* _ptr;
     const char* _end;
 
    public:
     constexpr auto pop() -> char {
-      if (_ptr >= _end) return 0;
-      return *_ptr++;
+      return _ptr < _end ? *_ptr++ : 0;
     }
 
     constexpr auto pop_if(auto... c) -> char {
@@ -80,9 +82,7 @@ struct Spec {
 
   // [[fill]align][sign][#][0][width][.precision][type]
   consteval static auto from_str(auto s) -> Spec {
-    if (s._len == 0) {
-      return {};
-    }
+    if (s._len == 0) return {};
 
     auto p = Parser{s._ptr, s._ptr + s._len};
     p.pop_if(':');
@@ -148,6 +148,67 @@ struct Fmts {
     }
     _tail = Fill{p, __builtin_strlen(p)};
 #endif
+  }
+};
+
+struct Formatter;
+
+struct Debug {
+  static void fmt(bool self, Formatter& f);
+
+  static void fmt(char self, Formatter& f);
+  static void fmt(char16_t self, Formatter& f);
+  static void fmt(char32_t self, Formatter& f);
+
+  static void fmt(unsigned char self, Formatter& f);
+  static void fmt(signed char self, Formatter& f);
+
+  static void fmt(short self, Formatter& f);
+  static void fmt(unsigned short self, Formatter& f);
+
+  static void fmt(int self, Formatter& f);
+  static void fmt(unsigned int self, Formatter& f);
+
+  static void fmt(long self, Formatter& f);
+  static void fmt(unsigned long self, Formatter& f);
+
+  static void fmt(unsigned long long self, Formatter& f);
+  static void fmt(long long self, Formatter& f);
+
+  static void fmt(float self, Formatter& f);
+  static void fmt(double self, Formatter& f);
+
+  static void fmt(nullptr_t self, Formatter& f);
+  static void fmt(const void* self, Formatter& f);
+  static void fmt(const char* self, Formatter& f);
+};
+
+struct Display {
+  template <class Self>
+  static void fmt(const Self& self, auto& f) {
+    if constexpr (trait::class_<Self>) {
+      self.fmt(f);
+    } else if constexpr (trait::enum_<Self>) {
+      // enum must impl `to_str` for Display
+      // if wants numeric form, cast it to underlying type manually
+      f.write_str(to_str(self));
+    } else {
+      Debug::fmt(self, f);
+    }
+  }
+
+  template <class T, usize N>
+  static void fmt(const T (&v)[N], auto& f) {
+    auto imp = f.debug_list();
+    for (auto& item : v) {
+      imp.entry(item);
+    }
+    imp.finish();
+  }
+
+  template <usize N>
+  static void fmt(const char (&v)[N], auto& f) {
+    f.pad(v);
   }
 };
 
