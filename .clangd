@@ -26,4 +26,4 @@ InlayHints:
   Designators: true
   DeducedTypes: false
   ParameterNames: true
-  DefaultArguments: true
+  DefaultArguments: false
