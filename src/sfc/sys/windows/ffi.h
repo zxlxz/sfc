@@ -4,12 +4,9 @@
 
 namespace sfc::sys::windows {
 
-using module_t = void*;
-using symbol_t = isize (*)();
+auto load_library(Str path) -> void*;
+void unload_library(void* handle);
 
-auto load_library(Str path) -> module_t;
-void unload_library(module_t handle);
-
-auto get_symbol(module_t handle, Str name) -> symbol_t;
+auto get_symbol(void* handle, Str name) -> void*;
 
 }  // namespace sfc::sys::windows

@@ -11,7 +11,7 @@ namespace sfc::sys::windows {
 
 constexpr u32 kMaxName = 256U;
 
-auto load_library(Str path) -> module_t {
+auto load_library(Str path) -> void* {
   const auto os_path = FixedWStr<kMaxPath>::from_str(path);
   if (!os_path) {
     return nullptr;
@@ -21,7 +21,7 @@ auto load_library(Str path) -> module_t {
   return mod;
 }
 
-void unload_library(module_t lib) {
+void unload_library(void* lib) {
   if (lib == nullptr) {
     return;
   }
@@ -30,7 +30,7 @@ void unload_library(module_t lib) {
   (void)::FreeLibrary(mod);
 }
 
-auto get_symbol(module_t mod, Str name) -> symbol_t {
+auto get_symbol(void* mod, Str name) -> void* {
   if (mod == nullptr || name.is_empty()) {
     return nullptr;
   }
@@ -41,7 +41,7 @@ auto get_symbol(module_t mod, Str name) -> symbol_t {
   }
 
   const auto sym = ::GetProcAddress(HMODULE(mod), c_name);
-  return sym;
+  return (void*)sym;
 }
 
 }  // namespace sfc::sys::windows

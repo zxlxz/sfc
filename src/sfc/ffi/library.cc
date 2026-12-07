@@ -3,16 +3,16 @@
 
 namespace sfc::ffi {
 
-Library::Library() noexcept {}
+Library::Library(Inn inn) noexcept : _inn{inn} {}
 
 Library::~Library() {
-  if (_handle == nullptr) {
+  if (_inn._handle == nullptr) {
     return;
   }
-  sys::unload_library(_handle);
+  sys::unload_library(_inn._handle);
 }
 
-Library::Library(Library&& other) noexcept : _handle{mem::take(other._handle)} {}
+Library::Library(Library&& other) noexcept : _inn{mem::take(other._inn)} {}
 
 auto Library::operator=(Library&& other) noexcept -> Library& {
   mem::swap(*this, other);
@@ -24,24 +24,17 @@ auto Library::load(Str path) -> Option<Library> {
     return {};
   }
 
-  const auto lib = sys::load_library(path);
-  if (lib == nullptr) {
+  const auto handle = sys::load_library(path);
+  if (handle == nullptr) {
     return {};
   }
 
-  auto res = Library{};
-  res._handle = lib;
-  return res;
+  return Library{Inn{handle}};
 }
 
-auto Library::func(Str name) const -> Func {
-  if (_handle == nullptr) {
-    return Func{nullptr};
-  }
-
-  const auto sym = sys::get_symbol(_handle, name);
-  const auto sym_fun = ptr::cast<void()>(sym);
-  return Func{sym_fun};
+auto Library::get_symbol(Str name) const -> void* {
+  const auto symbol = sys::get_symbol(_inn._handle, name);
+  return (void*)symbol;
 }
 
 }  // namespace sfc::ffi

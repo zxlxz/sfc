@@ -4,22 +4,14 @@
 
 namespace sfc::ffi {
 
-struct Func {
-  void (*_func)();
-
- public:
-  template <class F>
-  operator F() const {
-    return reinterpret_cast<F>(_func);
-  }
-};
-
 class Library {
-  using Symbol = void (*)();
-  void* _handle{nullptr};
+  struct Inn {
+    void* _handle{nullptr};
+  };
+  Inn _inn{};
 
  public:
-  Library() noexcept;
+  Library(Inn inn) noexcept;
   ~Library();
   Library(Library&& other) noexcept;
   Library& operator=(Library&& other) noexcept;
@@ -27,7 +19,13 @@ class Library {
   static auto load(Str path) -> Option<Library>;
 
  public:
-  auto func(Str name) const -> Func;
+  auto get_symbol(Str name) const -> void*;
+
+  template <class F>
+  void bind(F*& func, Str name) {
+    const auto symbol = this->get_symbol(name);
+    func = (F*)(symbol);
+  }
 };
 
 }  // namespace sfc::ffi

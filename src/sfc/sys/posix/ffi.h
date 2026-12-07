@@ -4,12 +4,9 @@
 
 namespace sfc::sys::posix {
 
-using library_t = void*;
-using symbol_t = void*;
+auto load_library(Str path) -> void*;
+void unload_library(void* handle);
 
-auto load_library(Str path) -> library_t;
-void unload_library(library_t handle);
-
-auto get_symbol(library_t handle, Str name) -> symbol_t;
+auto get_symbol(void* handle, Str name) -> void*;
 
 }  // namespace sfc::sys::posix

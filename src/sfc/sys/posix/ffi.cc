@@ -8,7 +8,7 @@ namespace sfc::sys::posix {
 
 constexpr u32 kMaxName = 256U;
 
-auto load_library(Str path) -> library_t {
+auto load_library(Str path) -> void* {
   const auto os_path = FixedCStr<kMaxPath>::from_str(path);
   if (!os_path) {
     return nullptr;
@@ -18,7 +18,7 @@ auto load_library(Str path) -> library_t {
   return lib_handle;
 }
 
-void unload_library(library_t lib) {
+void unload_library(void* lib) {
   if (lib == nullptr) {
     return;
   }
@@ -26,7 +26,7 @@ void unload_library(library_t lib) {
   ::dlclose(lib);
 }
 
-auto get_symbol(library_t lib, Str name) -> symbol_t {
+auto get_symbol(void* lib, Str name) -> void* {
   if (lib == nullptr || name.is_empty()) {
     return nullptr;
   }
