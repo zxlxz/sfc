@@ -61,10 +61,10 @@ struct Formatter {
   auto debug_map() -> DebugMap;
 
   struct DebugTuple;
-  auto debug_tuple(Str name) -> DebugTuple;
+  auto debug_tuple(Str name = {}) -> DebugTuple;
 
   struct DebugStruct;
-  auto debug_struct(Str name) -> DebugStruct;
+  auto debug_struct(Str name = {}) -> DebugStruct;
 };
 
 struct Formatter::Block {

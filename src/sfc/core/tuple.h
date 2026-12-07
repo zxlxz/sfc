@@ -88,7 +88,7 @@ struct Tuple : detail::Tuple<T...> {
   }
 
   void fmt(auto& f) const {
-    auto imp = f.debug_tuple("");
+    auto imp = f.debug_tuple();
     ops::for_each<N>([&](auto I) { imp.field(I[*this]); });
     imp.finish();
   }
