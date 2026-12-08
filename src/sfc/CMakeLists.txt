@@ -12,14 +12,10 @@ endfunction()
 
 # sfc
 add_library(sfc)
-target_include_directories(sfc PUBLIC ${_SFC_PATH})
-target_compile_features(sfc PUBLIC cxx_std_23)
-target_compile_options(sfc PRIVATE -Wall -Wextra)
 
 # sfc-test
 add_executable(sfc-test)
 target_link_libraries(sfc-test sfc)
-target_compile_options(sfc-test PRIVATE -Wall -Wextra)
 add_test(NAME sfc-test COMMAND sfc-test)
 
 # sfc: modules

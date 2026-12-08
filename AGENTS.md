@@ -10,10 +10,10 @@ SFC is a zero-STL, Rust-inspired foundational library for modern C++23, focused 
 cmake -B build                # configure
 cmake --build build           # build
 
-./build/bin/sfc-test                                                # all tests
-./build/bin/sfc-test --gtest_list_tests                             # list tests (XML)
-./build/bin/sfc-test --gtest_filter 'sfc::alloc::test.*'            # one module
-./build/bin/sfc-test --gtest_filter 'sfc::alloc::test.global_grow'  # one test
+./bin/sfc-test                                                # all tests
+./bin/sfc-test --gtest_list_tests                             # list tests (XML)
+./bin/sfc-test --gtest_filter 'sfc::alloc::test.*'            # one module
+./bin/sfc-test --gtest_filter 'sfc::alloc::test.global_grow'  # one test
 
 clang --std=c++23 -O2 -Isrc <source.cc> -S -o <target.s>                # codegen
 ```
