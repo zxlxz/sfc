@@ -24,6 +24,17 @@ consteval Str VALUE_NAME() {
 
 template <class T>
 consteval Str type_name() {
+  if constexpr (trait::same_<T, i8>) return "i8";
+  if constexpr (trait::same_<T, u8>) return "u8";
+  if constexpr (trait::same_<T, i16>) return "i16";
+  if constexpr (trait::same_<T, u16>) return "u16";
+  if constexpr (trait::same_<T, i32>) return "i32";
+  if constexpr (trait::same_<T, u32>) return "u32";
+  if constexpr (trait::same_<T, i64>) return "i64";
+  if constexpr (trait::same_<T, u64>) return "u64";
+  if constexpr (trait::same_<T, f32>) return "f32";
+  if constexpr (trait::same_<T, f64>) return "f64";
+
   static constexpr auto Z = TYPE_NAME<void>();
   static constexpr auto S = TYPE_NAME<T>();
   static constexpr auto P = S._ptr + Z._len - (sizeof("void") - 1);
