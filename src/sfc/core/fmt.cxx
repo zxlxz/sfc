@@ -64,8 +64,8 @@ SFC_TEST(pretty_struct) {
       "  b: [\n"
       "    1,\n"
       "    2,\n"
-      "    3\n"
-      "  ]\n"
+      "    3,\n"
+      "  ],\n"
       "}";
   sfc::assert_eq(format("{#}", s), Str{text});
 }

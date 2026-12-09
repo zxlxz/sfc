@@ -26,12 +26,13 @@ class Write {
 
  public:
   void write_str(Str s);
+  void write_chr(char c, usize n);
 };
 
 struct Formatter {
   Write _out;
   Spec _spec = {};
-  u16 _depth = 0;
+  u32 _depth = 0;
 
  public:
   auto type() const -> char;
@@ -42,7 +43,6 @@ struct Formatter {
  public:
   void write_str(Str s);
   void write_char(char c);
-  void write_pad(char c, usize n);
   void write_fmt(const Args& args);
 
   void pad(Str s);
@@ -68,13 +68,14 @@ struct Formatter {
 };
 
 struct Formatter::Block {
+  static constexpr u32 kTabSize = 2U;
+
   Formatter& _fmt;
   u32 _fields = 0;
 
  public:
   void entry(Str open);
-  void finish(Str open, Str end);
-  void indent();
+  void finish(Str open, Str close);
 };
 
 struct Formatter::DebugList {

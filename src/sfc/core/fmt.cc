@@ -6,6 +6,16 @@ void Write::write_str(Str s) {
   _vtbl.write_str(ptr, s);
 }
 
+void Write::write_chr(char c, usize cnt) {
+  const char buf[] = {c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c};
+
+  for (auto rem = cnt; rem > 0;) {
+    const auto chunk = rem < sizeof(buf) ? rem : sizeof(buf);
+    this->write_str({buf, chunk});
+    rem -= chunk;
+  }
+}
+
 auto Formatter::type() const -> char {
   return _spec._type;
 }
@@ -33,17 +43,6 @@ void Formatter::write_char(char c) {
   _out.write_str({&c, 1});
 }
 
-void Formatter::write_pad(char c, usize n) {
-  constexpr u32 BUF_LEN = 16;
-  char buf[BUF_LEN] = {c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c};
-
-  for (auto rem = n; rem > 0;) {
-    const auto chunk = rem < BUF_LEN ? rem : BUF_LEN;
-    this->write_str({buf, chunk});
-    rem -= chunk;
-  }
-}
-
 void Formatter::pad(Str s) {
   const auto pad_len = _spec._width < s._len ? 0 : _spec._width - s._len;
   const auto pad_chr = _spec.fill();
@@ -51,18 +50,18 @@ void Formatter::pad(Str s) {
   switch (_spec._align) {
     default:
     case '<':
-      this->write_str(s);
-      this->write_pad(pad_chr, pad_len);
+      _out.write_str(s);
+      _out.write_chr(pad_chr, pad_len);
       break;
     case '>':
-      this->write_pad(pad_chr, pad_len);
-      this->write_str(s);
+      _out.write_chr(pad_chr, pad_len);
+      _out.write_str(s);
       break;
     case '=':
     case '^':
-      this->write_pad(pad_chr, (pad_len + 0) / 2);
-      this->write_str(s);
-      this->write_pad(pad_chr, (pad_len + 1) / 2);
+      _out.write_chr(pad_chr, (pad_len + 0) / 2);
+      _out.write_str(s);
+      _out.write_chr(pad_chr, (pad_len + 1) / 2);
       break;
   }
 }
@@ -78,29 +77,29 @@ void Formatter::pad_num(bool is_neg, Str body) {
   switch (align) {
     default:
     case '>':
-      this->write_pad(pad_chr, pad_len);
-      this->write_str(sign);
-      this->write_str(prefix);
-      this->write_str(body);
+      _out.write_chr(pad_chr, pad_len);
+      _out.write_str(sign);
+      _out.write_str(prefix);
+      _out.write_str(body);
       break;
     case '<':
-      this->write_str(sign);
-      this->write_str(prefix);
-      this->write_str(body);
-      this->write_pad(pad_chr, pad_len);
+      _out.write_str(sign);
+      _out.write_str(prefix);
+      _out.write_str(body);
+      _out.write_chr(pad_chr, pad_len);
       break;
     case '=':
-      this->write_str(sign);
-      this->write_str(prefix);
-      this->write_pad(pad_chr, pad_len);
-      this->write_str(body);
+      _out.write_str(sign);
+      _out.write_str(prefix);
+      _out.write_chr(pad_chr, pad_len);
+      _out.write_str(body);
       break;
     case '^':
-      this->write_pad(pad_chr, (pad_len + 0) / 2);
-      this->write_str(sign);
-      this->write_str(prefix);
-      this->write_str(body);
-      this->write_pad(pad_chr, (pad_len + 1) / 2);
+      _out.write_chr(pad_chr, (pad_len + 0) / 2);
+      _out.write_str(sign);
+      _out.write_str(prefix);
+      _out.write_str(body);
+      _out.write_chr(pad_chr, (pad_len + 1) / 2);
   }
 }
 
@@ -126,11 +125,12 @@ auto Formatter::debug_struct(Str name) -> DebugStruct {
   return DebugStruct{*this};
 }
 
-void Formatter::Block::entry(Str begin) {
+void Formatter::Block::entry(Str open) {
   const auto is_pretty = _fmt._spec._alt == '#';
+  auto indent = [&]() { _fmt._out.write_chr(' ', _fmt._depth * kTabSize); };
 
   if (_fields == 0) {
-    _fmt.write_str(begin);
+    _fmt.write_str(open);
 
     if (is_pretty) {
       _fmt._depth += 1;
@@ -143,7 +143,7 @@ void Formatter::Block::entry(Str begin) {
     } else {
       _fmt.write_str(",\n");
     }
-    this->indent();
+    indent();
   } else {
     if (_fields != 0) {
       _fmt.write_str(", ");
@@ -153,28 +153,22 @@ void Formatter::Block::entry(Str begin) {
   _fields += 1;
 }
 
-void Formatter::Block::finish(Str begin, Str end) {
+void Formatter::Block::finish(Str open, Str close) {
   const auto is_pretty = _fmt._spec._alt == '#';
-  const auto has_fields = _fields > 0;
+  auto indent = [&]() { _fmt._out.write_chr(' ', _fmt._depth * kTabSize); };
 
-  if (has_fields) {
-    if (is_pretty) {
-      _fmt._depth -= 1;
-      _fmt.write_str("\n");
-      this->indent();
-    }
-  } else {
-    _fmt.write_str(begin);
+  if (_fields == 0) {
+    _fmt.write_str(open);
+    _fmt.write_str(close);
+    return;
   }
 
-  _fmt.write_str(end);
-}
-
-void Formatter::Block::indent() {
-  constexpr u32 kTabSize = 2U;
-
-  const auto space_count = _fmt._depth * kTabSize;
-  _fmt.write_pad(' ', space_count);
+  if (is_pretty) {
+    _fmt._depth -= 1;
+    _fmt.write_str(",\n");
+    indent();
+  }
+  _fmt.write_str(close);
 }
 
 void Formatter::DebugMap::key(Str key) {
