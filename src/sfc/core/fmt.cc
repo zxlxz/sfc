@@ -104,84 +104,111 @@ void Formatter::pad_num(bool is_neg, Str body) {
 }
 
 auto Formatter::debug_list() -> DebugList {
-  return DebugList{*this};
+  const auto is_pretty = _spec._alt == '#';
+  return DebugList{*this, is_pretty};
 }
 
 auto Formatter::debug_set() -> DebugSet {
-  return DebugSet{*this};
+  const auto is_pretty = _spec._alt == '#';
+  return DebugSet{*this, is_pretty};
 }
 
 auto Formatter::debug_map() -> DebugMap {
-  return DebugMap{*this};
+  const auto is_pretty = _spec._alt == '#';
+  return DebugMap{*this, is_pretty};
 }
 
 auto Formatter::debug_tuple(Str name) -> DebugTuple {
   this->write_str(name);
-  return DebugTuple{*this};
+
+  const auto is_pretty = _spec._alt == '#';
+  return DebugTuple{*this, is_pretty};
 }
 
 auto Formatter::debug_struct(Str name) -> DebugStruct {
   this->write_str(name);
-  return DebugStruct{*this};
+
+  const auto is_pretty = _spec._alt == '#';
+  return DebugStruct{*this, is_pretty};
 }
 
-void Formatter::Block::entry(Str open) {
-  const auto is_pretty = _fmt._spec._alt == '#';
-  auto indent = [&]() { _fmt._out.write_chr(' ', _fmt._depth * kTabSize); };
+template <class Self>
+auto Formatter::Block::pair([[maybe_unused]] this const Self& self) -> Tuple<Str, Str> {
+  if constexpr (trait::any_<Self, DebugTuple>) return {"(", ")"};
+  if constexpr (trait::any_<Self, DebugList, DebugSet>) return {"[", "]"};
+  if constexpr (trait::any_<Self, DebugMap, DebugStruct>) return {"{", "}"};
+  return {"", ""};
+}
 
-  if (_fields == 0) {
-    _fmt.write_str(open);
+template <class Self>
+void Formatter::Block::next(this Self& self) {
+  const auto [s_open, _] = self.pair();
 
-    if (is_pretty) {
-      _fmt._depth += 1;
+  if (self._fields == 0) {
+    self._fmt.write_str(s_open);
+
+    if (self._pretty) {
+      self._fmt._depth += 1;
     }
   }
 
-  if (is_pretty) {
-    if (_fields == 0) {
-      _fmt.write_str("\n");
+  if (self._pretty) {
+    if (self._fields == 0) {
+      self._fmt.write_str("\n");
     } else {
-      _fmt.write_str(",\n");
+      self._fmt.write_str(",\n");
     }
-    indent();
+    self._fmt._out.write_chr(' ', self._fmt._depth * kTabSize);
   } else {
-    if (_fields != 0) {
-      _fmt.write_str(", ");
+    if (self._fields != 0) {
+      self._fmt.write_str(", ");
     }
   }
 
-  _fields += 1;
+  self._fields += 1;
 }
 
-void Formatter::Block::finish(Str open, Str close) {
-  const auto is_pretty = _fmt._spec._alt == '#';
-  auto indent = [&]() { _fmt._out.write_chr(' ', _fmt._depth * kTabSize); };
+template <class Self>
+void Formatter::Block::finish(this Self& self) {
+  const auto [open, close] = self.pair();
 
-  if (_fields == 0) {
-    _fmt.write_str(open);
-    _fmt.write_str(close);
+  if (self._fields == 0) {
+    self._fmt.write_str(open);
+    self._fmt.write_str(close);
     return;
   }
 
-  if (is_pretty) {
-    _fmt._depth -= 1;
-    _fmt.write_str(",\n");
-    indent();
+  if (self._pretty) {
+    self._fmt._depth -= 1;
+    self._fmt.write_str(",\n");
+    self._fmt._out.write_chr(' ', self._fmt._depth * kTabSize);
   }
-  _fmt.write_str(close);
+  self._fmt.write_str(close);
 }
 
+template void Formatter::Block::next(this Formatter::DebugList& self);
+template void Formatter::Block::next(this Formatter::DebugSet& self);
+template void Formatter::Block::next(this Formatter::DebugMap& self);
+template void Formatter::Block::next(this Formatter::DebugTuple& self);
+template void Formatter::Block::next(this Formatter::DebugStruct& self);
+
+template void Formatter::Block::finish(this Formatter::DebugList& self);
+template void Formatter::Block::finish(this Formatter::DebugSet& self);
+template void Formatter::Block::finish(this Formatter::DebugMap& self);
+template void Formatter::Block::finish(this Formatter::DebugTuple& self);
+template void Formatter::Block::finish(this Formatter::DebugStruct& self);
+
 void Formatter::DebugMap::key(Str key) {
-  _blk.entry("{");
-  _blk._fmt.write_str("\"");
-  _blk._fmt.write_str(key);
-  _blk._fmt.write_str("\": ");
+  this->next();
+  _fmt.write_str("\"");
+  _fmt.write_str(key);
+  _fmt.write_str("\": ");
 }
 
 void Formatter::DebugStruct::key(Str key) {
-  _blk.entry("{");
-  _blk._fmt.write_str(key);
-  _blk._fmt.write_str(": ");
+  this->next();
+  _fmt.write_str(key);
+  _fmt.write_str(": ");
 }
 
 void Formatter::write_fmt(const Args& args) {

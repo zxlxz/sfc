@@ -69,22 +69,20 @@ struct Formatter {
 
 struct Formatter::Block {
   static constexpr u32 kTabSize = 2U;
-
   Formatter& _fmt;
+  bool _pretty = false;
   u32 _fields = 0;
 
  public:
-  void entry(Str open);
-  void finish(Str open, Str close);
+  auto pair(this const auto& self) -> Tuple<Str, Str>;
+  void next(this auto& self);
+  void finish(this auto& self);
 };
 
-struct Formatter::DebugList {
-  Block _blk;
-
- public:
+struct Formatter::DebugList : Block {
   auto entry(const auto& value) -> DebugList& {
-    _blk.entry("[");
-    Display::fmt(value, _blk._fmt);
+    this->next();
+    Display::fmt(value, this->_fmt);
     return *this;
   }
 
@@ -92,19 +90,12 @@ struct Formatter::DebugList {
     iter.for_each([&](auto&& val) { this->entry(val); });
     return *this;
   }
-
-  void finish() {
-    _blk.finish("[", "]");
-  }
 };
 
-struct Formatter::DebugTuple {
-  Formatter::Block _blk;
-
- public:
+struct Formatter::DebugTuple : Block {
   auto field(const auto& value) -> DebugTuple& {
-    _blk.entry("(");
-    Display::fmt(value, _blk._fmt);
+    this->next();
+    Display::fmt(value, this->_fmt);
     return *this;
   }
 
@@ -112,19 +103,12 @@ struct Formatter::DebugTuple {
     iter.for_each([&](auto&& val) { this->field(val); });
     return *this;
   }
-
-  void finish() {
-    _blk.finish("(", ")");
-  }
 };
 
-struct Formatter::DebugSet {
-  Formatter::Block _blk;
-
- public:
+struct Formatter::DebugSet : Block {
   auto entry(const auto& value) -> DebugSet& {
-    _blk.entry("{");
-    Display::fmt(value, _blk._fmt);
+    this->next();
+    Display::fmt(value, this->_fmt);
     return *this;
   }
 
@@ -132,20 +116,13 @@ struct Formatter::DebugSet {
     iter.for_each([&](auto&& val) { this->entry(val); });
     return *this;
   }
-
-  void finish() {
-    _blk.finish("{", "}");
-  }
 };
 
-struct Formatter::DebugMap {
-  Formatter::Block _blk;
-
- public:
+struct Formatter::DebugMap : Block {
   void key(Str key);
 
   void value(const auto& val) {
-    Display::fmt(val, _blk._fmt);
+    Display::fmt(val, this->_fmt);
   }
 
   auto entry(Str key, const auto& value) -> DebugMap& {
@@ -161,30 +138,19 @@ struct Formatter::DebugMap {
     });
     return *this;
   }
-
-  void finish() {
-    _blk.finish("{", "}");
-  }
 };
 
-struct Formatter::DebugStruct {
-  Formatter::Block _blk;
-
- public:
+struct Formatter::DebugStruct : Block {
   void key(Str key);
 
   void value(const auto& value) {
-    Display::fmt(value, _blk._fmt);
+    Display::fmt(value, this->_fmt);
   }
 
   auto field(Str key, const auto& value) -> DebugStruct& {
     this->key(key);
     this->value(value);
     return *this;
-  }
-
-  void finish() {
-    _blk.finish("{", "}");
   }
 };
 
