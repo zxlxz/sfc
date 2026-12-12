@@ -9,15 +9,16 @@ struct Metadata;
 class [[nodiscard]] File : public io::IRead, public io::IWrite, public io::ISeek {
   io::File _inn;
 
-  explicit File(io::File file) noexcept;
-
  public:
+  explicit File(io::File inn) noexcept;
   ~File();
 
   File(File&&) noexcept;
   File& operator=(File&&) noexcept;
 
   static auto from_raw_fd(io::RawFd fd) -> File;
+  static auto null() -> File;
+
   static auto open(Str path) noexcept -> io::Result<File>;
   static auto create(Str path) noexcept -> io::Result<File>;
 

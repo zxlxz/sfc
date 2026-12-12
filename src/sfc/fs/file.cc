@@ -5,7 +5,7 @@
 
 namespace sfc::fs {
 
-File::File(io::File file) noexcept : _inn{mem::move(file)} {}
+File::File(io::File inn) noexcept : _inn{mem::move(inn)} {}
 
 File::~File() {
   (void)_inn.close();
@@ -19,8 +19,11 @@ auto File::operator=(File&& other) noexcept -> File& {
 }
 
 auto File::from_raw_fd(io::RawFd fd) -> File {
-  auto res = File{io::File{fd}};
-  return res;
+  return File{io::File{fd}};
+}
+
+auto File::null() -> File {
+  return File{io::File{}};
 }
 
 auto File::open(Str path) noexcept -> io::Result<File> {
