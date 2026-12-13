@@ -52,19 +52,19 @@ struct Formatter {
   struct Block;
 
   struct DebugList;
-  auto debug_list() -> DebugList;
+  auto debug_list(Option<bool> pretty = {}) -> DebugList;
 
   struct DebugSet;
-  auto debug_set() -> DebugSet;
+  auto debug_set(Option<bool> pretty = {}) -> DebugSet;
 
   struct DebugMap;
-  auto debug_map() -> DebugMap;
+  auto debug_map(Option<bool> pretty = {}) -> DebugMap;
 
   struct DebugTuple;
-  auto debug_tuple(Str name = {}) -> DebugTuple;
+  auto debug_tuple(Str name = {}, Option<bool> pretty = {}) -> DebugTuple;
 
   struct DebugStruct;
-  auto debug_struct(Str name = {}) -> DebugStruct;
+  auto debug_struct(Str name = {}, Option<bool> pretty = {}) -> DebugStruct;
 };
 
 struct Formatter::Block {

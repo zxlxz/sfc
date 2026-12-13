@@ -215,7 +215,7 @@ struct Display {
 
   template <class T, usize N>
   static void fmt(const T (&v)[N], auto& f) {
-    auto imp = f.debug_list();
+    auto imp = f.debug_list(false);
     for (auto& item : v) {
       imp.entry(item);
     }

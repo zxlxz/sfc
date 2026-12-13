@@ -103,32 +103,32 @@ void Formatter::pad_num(bool is_neg, Str body) {
   }
 }
 
-auto Formatter::debug_list() -> DebugList {
-  const auto is_pretty = _spec._alt == '#';
+auto Formatter::debug_list(Option<bool> pretty) -> DebugList {
+  const auto is_pretty = auto{pretty}.unwrap_or(_spec._alt == '#');
   return DebugList{*this, is_pretty};
 }
 
-auto Formatter::debug_set() -> DebugSet {
-  const auto is_pretty = _spec._alt == '#';
+auto Formatter::debug_set(Option<bool> pretty) -> DebugSet {
+  const auto is_pretty = auto{pretty}.unwrap_or(_spec._alt == '#');
   return DebugSet{*this, is_pretty};
 }
 
-auto Formatter::debug_map() -> DebugMap {
-  const auto is_pretty = _spec._alt == '#';
+auto Formatter::debug_map(Option<bool> pretty) -> DebugMap {
+  const auto is_pretty = auto{pretty}.unwrap_or(_spec._alt == '#');
   return DebugMap{*this, is_pretty};
 }
 
-auto Formatter::debug_tuple(Str name) -> DebugTuple {
-  this->write_str(name);
+auto Formatter::debug_tuple(Str name, Option<bool> pretty) -> DebugTuple {
+  const auto is_pretty = auto{pretty}.unwrap_or(_spec._alt == '#');
 
-  const auto is_pretty = _spec._alt == '#';
+  this->write_str(name);
   return DebugTuple{*this, is_pretty};
 }
 
-auto Formatter::debug_struct(Str name) -> DebugStruct {
-  this->write_str(name);
+auto Formatter::debug_struct(Str name, Option<bool> pretty) -> DebugStruct {
+  const auto is_pretty = auto{pretty}.unwrap_or(_spec._alt == '#');
 
-  const auto is_pretty = _spec._alt == '#';
+  this->write_str(name);
   return DebugStruct{*this, is_pretty};
 }
 
