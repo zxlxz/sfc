@@ -61,11 +61,7 @@ SFC_TEST(pretty_struct) {
   const auto text =
       "PrettyStruct{\n"
       "  a: 42,\n"
-      "  b: [\n"
-      "    1,\n"
-      "    2,\n"
-      "    3,\n"
-      "  ],\n"
+      "  b: [1, 2, 3],\n"
       "}";
   sfc::assert_eq(format("{#}", s), Str{text});
 }
