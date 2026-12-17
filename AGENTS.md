@@ -9,13 +9,11 @@ SFC is a zero-STL, Rust-inspired foundational library for modern C++23, focused 
 ```shell
 cmake -B build                # configure
 cmake --build build           # build
+clang++ --std=c++23 ...       # c++23 compiler
 
-./bin/sfc-test                                                # all tests
+./bin/sfc-test                                                # run all tests
 ./bin/sfc-test --gtest_list_tests                             # list tests (XML)
-./bin/sfc-test --gtest_filter 'sfc::alloc::test.*'            # one module
-./bin/sfc-test --gtest_filter 'sfc::alloc::test.global_grow'  # one test
-
-clang --std=c++23 -O2 -Isrc <source.cc> -S -o <target.s>                # codegen
+./bin/sfc-test --gtest_filter sfc::alloc::test.global_grow    # run one test
 ```
 
 - A filter is `sfc::<mod>::test.<name>` or `sfc::<mod>::test.*`. Join several with `:` or `;`.
@@ -33,37 +31,18 @@ Every `.cc` under `src/sfc/` is globbed into the `sfc` library and every `.cxx` 
 
 ## Architecture
 
-Layers, each depending only on those above it:
-
-1. core types:
-  - `u8`, `u16`, `u32`, `u64`, `usize`
-  - `i8`, `i16`, `i32`, `i64`, `isize`
-  - `f32`, `f64`
-  - `Option<T>`
-  - `Result<T, E>`
-  - `Tuple<T...>`
-  - `Variant<T...>`
-  - `Slice<T>`, `Str`
-2. alloc types:
-  - `Box<T>` (as Rust's `Box<T>`)
-  - `String` (as Rust's `String`)
-  - `List<T>` (as Rust's `Vec<T>`)
-3. collections:
-  - `Queue`
-  - `StrSet` (as Rust's `HashSet<Str>`)
-  - `StrMap` (as Rust's `HashMap<Str, V>`)
-
-## Conventions
-
-- No C++ standard headers, no `std::`.
-- Types live in `sfc::<mod>::` and are re-exported into `sfc` with `using`.
-- Errors are `Result<T, E>` / `Option<T>`. `panic` unwinds by throwing, so exceptions must stay enabled.
+dirs:
+- `src`: source files
+- `bin`: compiled binaries
+- `lib`: compiled libraries
+- `tmp`: temporary files, USER and AGENT can use freely
+- `cmake/`: CMake configs
+- `build/`: CMake output, don't edit
 
 ## Design
 
-- Only Support Clang (no GCC or MSVC) and require C++23
-- Compare with Rust's standard library for similar patterns and idioms.
-- Don't read Rust source or try to build Rust code. Focus on the design patterns and idioms.
+- Support Clang/GCC and require C++23.
+- API design is similar to Rust std library.
 
 ## Unit tests
 
@@ -83,6 +62,7 @@ namespace sfc::io::test {   // replace `io` with your module
 }
 ```
 
-## Notes
+## Conventions
 
-- Move assignment use `mem::swap` to swap the contents of `*this` and `other`, instead of calling the destructor directly, to keep it `noexcept`.
+- No C++ standard headers, no `std::`.
+- Errors are `Result<T, E>` / `Option<T>`. `panic` unwinds by throwing, so exceptions must stay enabled.

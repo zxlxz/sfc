@@ -5,6 +5,7 @@
 build/
 bin/
 lib/
+tmp/
 
 # tmp files
 *.a
