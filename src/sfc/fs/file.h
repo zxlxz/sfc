@@ -44,11 +44,10 @@ struct OpenOptions {
 };
 
 struct Metadata {
-  u64 _size = 0;
-  u32 _attr = 0;
+  u64 size = 0;
+  u32 attr = 0;
 
  public:
-  auto file_size() const noexcept -> u64;
   auto exists() const noexcept -> bool;
   auto is_dir() const noexcept -> bool;
   auto is_file() const noexcept -> bool;

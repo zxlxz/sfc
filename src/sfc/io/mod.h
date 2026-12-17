@@ -120,6 +120,13 @@ struct IRead {
   auto read_to_string(this auto& self, String& buf) -> Result<usize> {
     return Read{self}.read_to_string(buf);
   }
+
+  template <trait::tv_copy_ T>
+  auto read_raw(this auto& self) -> Result<T> {
+    auto val = T{};
+    _TRY(Read{self}.read_exact(Slice<u8>{(u8*)(&val), sizeof(T)}));
+    return val;
+  }
 };
 
 struct IWrite {

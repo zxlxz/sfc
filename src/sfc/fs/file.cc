@@ -61,24 +61,20 @@ auto OpenOptions::open(Str path) const noexcept -> io::Result<File> {
   return {File::from_raw_fd(fd)};
 }
 
-auto Metadata::file_size() const noexcept -> u64 {
-  return _size;
-}
-
 auto Metadata::exists() const noexcept -> bool {
-  return _attr != 0;
+  return attr != 0;
 }
 
 auto Metadata::is_dir() const noexcept -> bool {
-  return sys::FileAttr{_attr}.is_dir();
+  return sys::FileAttr{attr}.is_dir();
 }
 
 auto Metadata::is_file() const noexcept -> bool {
-  return sys::FileAttr{_attr}.is_file();
+  return sys::FileAttr{attr}.is_file();
 }
 
 auto Metadata::is_link() const noexcept -> bool {
-  return sys::FileAttr{_attr}.is_link();
+  return sys::FileAttr{attr}.is_link();
 }
 
 struct ReadDir::Inn : sys::ReadDir {};
@@ -112,7 +108,7 @@ auto ReadDir::next() -> Option<DirEntry> {
   const auto& entry = *entry_opt;
   return DirEntry{
       .path = Str::from_cstr(entry._name),
-      .meta = {._size = entry._size, ._attr = entry._attr},
+      .meta = {.size = entry._size, .attr = entry._attr},
   };
 }
 

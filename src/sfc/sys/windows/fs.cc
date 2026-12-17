@@ -54,7 +54,7 @@ auto fstat(RawFd fd) -> io::Result<fs::Metadata> {
   _CVT_R(::GetFileInformationByHandle(fd, &attr));
 
   const auto size = combine_u64(attr.nFileSizeHigh, attr.nFileSizeLow);
-  const auto meta = fs::Metadata{._size = size, ._attr = attr.dwFileAttributes};
+  const auto meta = fs::Metadata{.size = size, .attr = attr.dwFileAttributes};
   return Ok{meta};
 }
 
@@ -68,7 +68,7 @@ auto lstat(Str path) -> io::Result<fs::Metadata> {
   _CVT_R(::GetFileAttributesExW(os_path, GetFileExInfoStandard, &attr));
 
   const auto size = combine_u64(attr.nFileSizeHigh, attr.nFileSizeLow);
-  const auto meta = fs::Metadata{._size = size, ._attr = attr.dwFileAttributes};
+  const auto meta = fs::Metadata{.size = size, .attr = attr.dwFileAttributes};
   return Ok{meta};
 }
 
