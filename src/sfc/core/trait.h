@@ -52,8 +52,13 @@ concept num_ = int_<T> || flt_<T>;
 template <class T>
 concept tv_copy_ = __is_trivially_copyable(T);
 
+#if __has_builtin(__is_trivially_destructible)
 template <class T>
 concept tv_drop_ = __is_trivially_destructible(T);
+#else
+template <class T>
+concept tv_drop_ = __has_trivial_destructor(T);
+#endif
 
 }  // namespace sfc::trait
 
