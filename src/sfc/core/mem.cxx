@@ -47,12 +47,11 @@ SFC_TEST(move) {
 }
 
 SFC_TEST(swap) {
-  auto a = String::from("a");
-  auto b = String::from("b");
-
+  auto a = Option<int>{1};
+  auto b = Option<int>{};
   mem::swap(a, b);
-  sfc::assert_eq(a, "b");
-  sfc::assert_eq(b, "a");
+  sfc::assert_eq(a, Option<int>{});
+  sfc::assert_eq(b, Option<int>{1});
 }
 
 struct RefCount {

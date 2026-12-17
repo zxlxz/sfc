@@ -31,6 +31,13 @@ struct Layout {
 };
 
 template <class T>
+union MaybeUninit {
+  T _0;
+  MaybeUninit() noexcept {}
+  ~MaybeUninit() noexcept {}
+};
+
+template <class T>
 inline void drop(T& x) {
   x.~T();
 }
@@ -66,10 +73,10 @@ inline auto take(T& dst) noexcept -> T {
 template <class T>
 inline void swap(T& x, T& y) noexcept {
   if (&x == &y) return;
-  alignas(T) u8 pz[sizeof(T)];
-  __builtin_memcpy((void*)pz, (void*)&x, sizeof(T));
+  MaybeUninit<T> z;
+  __builtin_memcpy((void*)&z, (void*)&x, sizeof(T));
   __builtin_memcpy((void*)&x, (void*)&y, sizeof(T));
-  __builtin_memcpy((void*)&y, (void*)pz, sizeof(T));
+  __builtin_memcpy((void*)&y, (void*)&z, sizeof(T));
 }
 
 }  // namespace sfc::mem
