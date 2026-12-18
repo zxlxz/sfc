@@ -13,6 +13,9 @@ struct Thread {
  public:
   void join();
   void detach();
+
+ private:
+  static auto _start(void* p) -> unsigned long;
 };
 
 namespace this_thread {

@@ -11,7 +11,44 @@ struct ThreadData {
   Box<void()> _fun;
 };
 
-auto thread_start(void* p) -> DWORD {
+class SleepTimer {
+  HANDLE _handle = nullptr;
+
+  SleepTimer(HANDLE handle) : _handle(handle) {}
+
+ public:
+  SleepTimer(const SleepTimer&) = delete;
+
+  ~SleepTimer() {
+    if (_handle == nullptr) return;
+    ::CloseHandle(_handle);
+  }
+
+  static auto new_() -> SleepTimer {
+    // Win10 1803+, missing from older SDKs
+    constexpr DWORD kHighResTimer = 0x00000002;
+    const auto handle = ::CreateWaitableTimerExW(nullptr, nullptr, kHighResTimer, TIMER_ALL_ACCESS);
+    return SleepTimer{handle};
+  }
+
+ public:
+  auto wait(u64 micros) noexcept -> bool {
+    if (!_handle) {
+      return false;
+    }
+
+    const auto due = LARGE_INTEGER{.QuadPart = -LONGLONG(10 * micros)};
+    const auto ret = ::SetWaitableTimer(_handle, &due, 0, nullptr, nullptr, FALSE);
+    if (ret == FALSE) {
+      return false;
+    }
+
+    (void)::WaitForSingleObjectEx(_handle, INFINITE, FALSE);
+    return true;
+  }
+};
+
+auto Thread::_start(void* p) -> unsigned long {
   auto data = ptr::cast<ThreadData>(p);
   auto func = mem::move(data->_fun);
   delete data;
@@ -22,7 +59,7 @@ auto thread_start(void* p) -> DWORD {
 auto Thread::new_(usize stack_size, Box<void()> obj) -> Thread {
   auto data = new ThreadData{mem::move(obj)};
 
-  const auto handle = ::CreateThread(nullptr, stack_size, &thread_start, data, 0, nullptr);
+  const auto handle = ::CreateThread(nullptr, stack_size, &Thread::_start, data, 0, nullptr);
   if (handle == nullptr || handle == INVALID_HANDLE_VALUE) {
     delete data;
     return {};
@@ -78,14 +115,25 @@ void this_thread::yield() {
 }
 
 void this_thread::sleep(time::Duration dur) noexcept {
-  const auto ms = dur.as_millis();
-  if (ms == 0) {
-    ::SwitchToThread();
+  const auto micros = dur.as_micros();
+
+  // 1. yield
+  if (micros == 0) {
+    this_thread::yield();
     return;
   }
 
-  const auto ms_u32 = num::saturating_cast<u32>(ms);
-  ::Sleep(ms_u32);
+  // 2. short sleep
+  if (micros < time::MICROS_PER_SEC) {
+    auto timer = SleepTimer::new_();
+    if (timer.wait(micros)) {
+      return;
+    }
+  }
+
+  // 3. long sleep
+  const auto millis = (micros + time::MICROS_PER_MILLI - 1) / time::MICROS_PER_MILLI;
+  (void)::SleepEx(u32(millis), FALSE);
 }
 
 }  // namespace sfc::sys::windows
