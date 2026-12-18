@@ -42,7 +42,6 @@ enum class Error {
 };
 
 auto to_str(Error) noexcept -> str::Str;
-auto last_os_error() noexcept -> Error;
 
 template <class T = Unit>
 using Result = result::Result<T, Error>;

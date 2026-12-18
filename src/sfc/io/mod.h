@@ -5,14 +5,6 @@
 
 namespace sfc::io {
 
-#ifdef _WIN32
-using RawFd = void*;
-constexpr RawFd kInvalidFd = nullptr;
-#else
-using RawFd = int;
-constexpr RawFd kInvalidFd = -1;
-#endif
-
 struct SeekFrom {
   enum class Kind { Start = 0, Current = 1, End = 2 };
   Kind _tag{};
@@ -32,7 +24,9 @@ struct SeekFrom {
   }
 };
 
-class Read final {
+class Take;
+
+class Read {
   struct VTbl {
     Result<usize> (*read)(void*, Slice<u8>);
   };
@@ -55,9 +49,11 @@ class Read final {
 
   auto read_to_end(List<u8>& buf) -> Result<usize>;
   auto read_to_string(String& buf) -> Result<usize>;
+
+  auto take(u64 limit) -> Take;
 };
 
-class Write final {
+class Write {
   struct VTbl {
     Result<usize> (*write)(void*, Slice<const u8>);
     Result<> (*flush)(void*);
@@ -85,7 +81,7 @@ class Write final {
   auto write_fmt(const fmt::Args& args) -> Result<>;
 };
 
-class Seek final {
+class Seek {
   struct VTbl {
     Result<u64> (*seek)(void*, SeekFrom);
   };

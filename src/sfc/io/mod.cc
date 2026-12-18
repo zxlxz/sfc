@@ -1,6 +1,6 @@
 #include "sfc/io/mod.h"
 #include "sfc/io/buf.h"
-#include "sfc/sys/io.h"
+#include "sfc/io/util.h"
 
 namespace sfc::io {
 
@@ -39,6 +39,10 @@ auto Read::read_to_end(List<u8>& buf) -> Result<usize> {
 
 auto Read::read_to_string(String& buf) -> Result<usize> {
   return this->read_to_end(buf.as_mut_list());
+}
+
+auto Read::take(u64 limit) -> Take {
+  return Take{*this, limit};
 }
 
 auto Write::write(Slice<const u8> buf) -> Result<usize> {
@@ -86,10 +90,6 @@ auto Seek::stream_position() -> Result<u64> {
   return this->seek({SeekFrom::Current(0)});
 }
 
-auto last_os_error() noexcept -> Error {
-  const auto os_err = sys::os_error();
-  const auto io_err = sys::io_error(os_err);
-  return io_err;
-}
+
 
 }  // namespace sfc::io
