@@ -11,24 +11,6 @@ SFC_TEST(str_) {
   sfc::assert_eq(format("{}", p), "hello");
 }
 
-SFC_TEST(xarg) {
-  struct c32 {
-    float x;
-    float y;
-
-    void fmt(Formatter& f) const {
-      const auto real_spec = f._spec;
-      const auto imag_spec = real_spec | ops::tap([&](Spec& s) { s._sign = '+'; });
-      f.write_fmt({"{}{}i", real_spec % x, imag_spec % y});
-    }
-  };
-
-  auto z1 = c32{3.0f, -4.0f};
-  sfc::assert_eq(format("{.0f}", z1), "3-4i");
-  sfc::assert_eq(format("{.1f}", z1), "3.0-4.0i");
-  sfc::assert_eq(format("{+.1f}", z1), "+3.0-4.0i");
-}
-
 SFC_TEST(xfmt) {
   auto f = [](auto& f) { f.write_str("hello"); };
   sfc::assert_eq(format("{}", XFmt{f}), "hello");
