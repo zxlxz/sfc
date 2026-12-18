@@ -10,6 +10,38 @@ struct ThreadData {
   Box<void()> _fun;
 };
 
+struct SleepTimer {
+  HANDLE _handle = nullptr;
+
+ public:
+  SleepTimer() {
+    constexpr DWORD kHighResTimer = 0x00000002;
+    _handle = ::CreateWaitableTimerExW(nullptr, nullptr, kHighResTimer, TIMER_ALL_ACCESS);
+  }
+
+  ~SleepTimer() {
+    if (_handle != nullptr && _handle != INVALID_HANDLE_VALUE) {
+      ::CloseHandle(_handle);
+    }
+  }
+
+ public:
+  auto wait(u64 micros) noexcept -> bool {
+    if (_handle == nullptr || _handle == INVALID_HANDLE_VALUE) {
+      return false;
+    }
+
+    const auto due = LARGE_INTEGER{.QuadPart = -LONGLONG(10 * micros)};
+    const auto ret = ::SetWaitableTimer(_handle, &due, 0, nullptr, nullptr, FALSE);
+    if (ret == FALSE) {
+      return false;
+    }
+
+    (void)::WaitForSingleObjectEx(_handle, INFINITE, FALSE);
+    return true;
+  }
+};
+
 auto WINAPI thread_callback(void* p) -> DWORD {
   auto data = ptr::cast<ThreadData>(p);
   auto func = mem::move(data->_fun);
@@ -86,43 +118,11 @@ void thread_yield() {
 }
 
 void thread_sleep(time::Duration dur) {
-  struct SleepTimer {
-    HANDLE _handle = nullptr;
-
-   public:
-    SleepTimer() {
-      constexpr DWORD kHighResTimer = 0x00000002;
-      _handle = ::CreateWaitableTimerExW(nullptr, nullptr, kHighResTimer, TIMER_ALL_ACCESS);
-    }
-
-    ~SleepTimer() {
-      if (_handle != nullptr && _handle != INVALID_HANDLE_VALUE) {
-        ::CloseHandle(_handle);
-      }
-    }
-
-   public:
-    auto wait(u64 micros) noexcept -> bool {
-      if (_handle == nullptr || _handle == INVALID_HANDLE_VALUE) {
-        return false;
-      }
-
-      const auto due = LARGE_INTEGER{.QuadPart = -LONGLONG(10 * micros)};
-      const auto ret = ::SetWaitableTimer(_handle, &due, 0, nullptr, nullptr, FALSE);
-      if (ret == FALSE) {
-        return false;
-      }
-
-      (void)::WaitForSingleObjectEx(_handle, INFINITE, FALSE);
-      return true;
-    }
-  };
-
   const auto micros = dur.as_micros();
 
   // 1. yield
   if (micros == 0) {
-    thread_yield();
+    windows::thread_yield();
     return;
   }
 

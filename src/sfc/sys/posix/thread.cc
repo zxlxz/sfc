@@ -115,8 +115,8 @@ void thread_yield() {
 }
 
 void thread_sleep(time::Duration dur) {
-  if (dur._nanos <= time::NANOS_PER_MILLI) {
-    ::sched_yield();
+  if (dur._nanos == 0) {
+    posix::thread_yield();
     return;
   }
 
