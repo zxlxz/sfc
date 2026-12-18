@@ -103,45 +103,45 @@ class Seek {
 class Take;
 
 struct IRead {
-  auto read_exact(this auto& self, Slice<u8> buf) -> Result<> {
+  auto read_exact(this auto&& self, Slice<u8> buf) -> Result<> {
     return Read{self}.read_exact(buf);
   }
 
-  auto read_to_end(this auto& self, List<u8>& buf) -> Result<usize> {
+  auto read_to_end(this auto&& self, List<u8>& buf) -> Result<usize> {
     return Read{self}.read_to_end(buf);
   }
 
-  auto read_to_string(this auto& self, String& buf) -> Result<usize> {
+  auto read_to_string(this auto&& self, String& buf) -> Result<usize> {
     return Read{self}.read_to_string(buf);
   }
 
  public:
-  template <trait::tv_copy_ T>
-  auto read_raw(this auto& self) -> Result<T>;
+  auto take(this auto&& self, u64 limit) -> Take;
 
-  auto take(this auto& self, u64 limit) -> Take;
+  template <trait::tv_copy_ T>
+  auto read_raw(this auto&& self) -> Result<T>;
 };
 
 struct IWrite {
-  auto write_all(this auto& self, Slice<const u8> buf) -> Result<> {
+  auto write_all(this auto&& self, Slice<const u8> buf) -> Result<> {
     return Write{self}.write_all(buf);
   }
 
-  auto write_str(this auto& self, Str buf) -> Result<> {
+  auto write_str(this auto&& self, Str buf) -> Result<> {
     return Write{self}.write_all(buf.as_bytes());
   }
 
  public:
   template <trait::tv_copy_ T>
-  auto write_raw(this auto& self, const T& val) -> Result<>;
+  auto write_raw(this auto&& self, const T& val) -> Result<>;
 };
 
 struct ISeek {
-  auto seek_relative(this auto& self, i64 offset) -> Result<u64> {
+  auto seek_relative(this auto&& self, i64 offset) -> Result<u64> {
     return Seek{self}.seek_relative(offset);
   }
 
-  auto stream_position(this auto& self) -> Result<u64> {
+  auto stream_position(this auto&& self) -> Result<u64> {
     return Seek{self}.stream_position();
   }
 };
