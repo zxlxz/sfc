@@ -1,29 +1,19 @@
 #pragma once
 
-#include "sfc/alloc.h"
+#include "sfc/alloc/boxed.h"
+#include "sfc/thread/thread.h"
 
 namespace sfc::sys::windows {
 
-struct Thread {
-  void* _handle{nullptr};
+using RawThread = void*;
 
- public:
-  static auto new_(usize stack_size, Box<void()> f) -> Thread;
+auto thread_start(usize stack_size, Box<void()> f) -> RawThread;
+auto thread_join(RawThread thrd) -> Result<bool, thread::Error>;
+void thread_detach(RawThread thrd);
 
- public:
-  void join();
-  void detach();
-
- private:
-  static auto _start(void* p) -> unsigned long;
-};
-
-namespace this_thread {
-auto id() noexcept -> u32;
-auto set_name(const char* name) -> bool;
-
-void yield();
-void sleep(time::Duration dur) noexcept;
-};  // namespace this_thread
+auto thread_id()  -> u32;
+auto thread_set_name(const char* name) -> bool;
+void thread_yield();
+void thread_sleep(time::Duration dur) ;
 
 }  // namespace sfc::sys::windows

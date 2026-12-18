@@ -20,6 +20,10 @@ struct SourceLoc {
   void fmt(fmt::Formatter& f) const;
 };
 
+struct PanicError {
+  SourceLoc loc;
+};
+
 [[noreturn]] void panic_fmt(const fmt::Args& args, const SourceLoc& loc = SourceLoc::current());
 
 }  // namespace sfc::panic

@@ -13,55 +13,84 @@ struct ThreadData {
   Box<void()> _fun;
 };
 
-void* thread_start(void* p) {
+struct ThreadAttr {
+  pthread_attr_t _inn;
+
+ public:
+  ThreadAttr() {
+    ::pthread_attr_init(&_inn);
+  }
+
+  ~ThreadAttr() {
+    ::pthread_attr_destroy(&_inn);
+  }
+
+ public:
+  auto set_stack_size(usize stack_size) -> bool {
+    if (stack_size == 0) {
+      return true;
+    }
+
+    const auto ret = ::pthread_attr_setstacksize(&_inn, stack_size);
+    return ret == 0;
+  }
+};
+
+auto thread_callback(void* p) -> void* {
+  const auto kFuncFailed = (void*)1;
+
   auto data = ptr::cast<ThreadData>(p);
   auto func = mem::move(data->_fun);
   delete data;
-  (func)();
+  try {
+    (func)();
+  } catch (...) {
+    return kFuncFailed;
+  }
+
   return nullptr;
 }
 
-void Thread::join() {
-  if (_handle == 0) {
-    return;
+auto thread_join(RawThread thrd) -> Result<bool, thread::Error> {
+  if (thrd == 0) {
+    return thread::Error::NotJoinable;
   }
 
-  // just join, don't change thrd, the caller should handle it
-  if (auto err = ::pthread_join(_handle, nullptr); err != 0) {
-    panic::panic_fmt({"Thread::join: pthread_join failed, err={}", err});
+  void* thread_ret = nullptr;
+  if (::pthread_join(thrd, &thread_ret) != 0) {
+    return thread::Error::OsError;
   }
+  return thread_ret == nullptr;
 }
 
-void Thread::detach() {
-  if (_handle == 0) {
+void thread_detach(RawThread thrd) {
+  if (thrd == 0) {
     return;
   }
 
   // just detach, don't change thrd, the caller should handle it
-  if (auto err = ::pthread_detach(_handle); err != 0) {
-    panic::panic_fmt({"Thread::detach: pthread_detach failed, err={}", err});
+  if (auto err = ::pthread_detach(thrd); err != 0) {
+    panic::panic_fmt({"thread_detach: pthread_detach failed, err={}", err});
   }
 }
 
-auto Thread::new_(usize stack_size, Box<void()> obj) -> Thread {
-  auto attr = pthread_attr_t{};
-  ::pthread_attr_init(&attr);
-  ::pthread_attr_setstacksize(&attr, stack_size);
+auto thread_start(usize stack_size, Box<void()> obj) -> RawThread {
+  auto attr = ThreadAttr{};
+  if (!attr.set_stack_size(stack_size)) {
+    return RawThread{};
+  }
 
   auto data = new ThreadData{mem::move(obj)};
 
   auto thr = pthread_t{};
-  const auto err = ::pthread_create(&thr, &attr, &thread_start, data);
-  ::pthread_attr_destroy(&attr);
-
+  const auto err = ::pthread_create(&thr, &attr._inn, &thread_callback, data);
   if (err != 0) {
     delete data;
   }
-
-  return Thread{thr};
+  return thr;
 }
 
-auto this_thread::id() noexcept -> u32 {
+auto thread_id() -> u32 {
 #ifdef __APPLE__
   auto tid = uint64_t{0};
   ::pthread_threadid_np(nullptr, &tid);
@@ -71,7 +100,7 @@ auto this_thread::id() noexcept -> u32 {
   return u32(tid);
 }
 
-auto this_thread::set_name(const char* name) -> bool {
+auto thread_set_name(const char* name) -> bool {
 #ifdef __APPLE__
   const auto err = ::pthread_setname_np(name);
 #else
@@ -81,11 +110,11 @@ auto this_thread::set_name(const char* name) -> bool {
   return err == 0;
 }
 
-void this_thread::yield() {
+void thread_yield() {
   ::sched_yield();
 }
 
-void this_thread::sleep(time::Duration dur) noexcept {
+void thread_sleep(time::Duration dur) {
   if (dur._nanos <= time::NANOS_PER_MILLI) {
     ::sched_yield();
     return;

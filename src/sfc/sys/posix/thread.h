@@ -1,30 +1,23 @@
 #pragma once
 
-#include "sfc/alloc.h"
-
-struct _opaque_pthread_t;
+#include "sfc/alloc/boxed.h"
+#include "sfc/thread/thread.h"
 
 namespace sfc::sys::posix {
 
-struct Thread {
-#ifdef __APPLE__
-  struct _opaque_pthread_t* _handle = nullptr;
+#if defined(__APPLE__)
+using RawThread = struct _opaque_pthread_t*;
 #else
-  unsigned long _handle = 0;
+using RawThread = unsigned long;
 #endif
 
- public:
-  static auto new_(usize stack_size, Box<void()> f) -> Thread;
-  void join();
-  void detach();
-};
+auto thread_start(usize stack_size, Box<void()> f) -> RawThread;
+auto thread_join(RawThread thrd) -> Result<bool, thread::Error>;
+void thread_detach(RawThread thrd);
 
-namespace this_thread {
-auto id() noexcept -> u32;
-auto set_name(const char* name) -> bool;
-
-void yield();
-void sleep(time::Duration dur) noexcept;
-};  // namespace this_thread
+auto thread_id()  -> u32;
+auto thread_set_name(const char* name) -> bool;
+void thread_yield();
+void thread_sleep(time::Duration dur) ;
 
 }  // namespace sfc::sys::posix

@@ -51,7 +51,7 @@ auto Mutex::Guard::inner() -> RawMutex* {
 }
 
 auto ReentrantLock::lock() const noexcept -> Guard {
-  const auto tid = sys::this_thread::id();
+  const auto tid = sys::thread_id();
 
   if (tid == _inn._tid.load<Ordering::Relaxed>()) {
     _inn._cnt.fetch_add<Ordering::Relaxed>(1);
@@ -64,7 +64,7 @@ auto ReentrantLock::lock() const noexcept -> Guard {
 }
 
 auto ReentrantLock::try_lock() const noexcept -> Option<Guard> {
-  const auto tid = sys::this_thread::id();
+  const auto tid = sys::thread_id();
 
   if (_inn._tid.load<Ordering::Relaxed>() != tid) {
     if (!_inn._mtx.try_lock()) {

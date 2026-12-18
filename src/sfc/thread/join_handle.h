@@ -1,24 +1,14 @@
 #pragma once
 
 #include "sfc/alloc.h"
-
-struct _opaque_pthread_t;
+#include "sfc/thread/thread.h"
 
 namespace sfc::thread {
-
-#ifdef _WIN32
-using RawThread = void*;
-#elif defined(__APPLE__)
-using RawThread = struct _opaque_pthread_t*;
-#else
-using RawThread = unsigned long;
-#endif
 
 class JoinHandle {
   friend struct Builder;
   struct Inn {
     RawThread _native;
-    auto* operator->();
   };
   Inn _inn;
 
@@ -30,19 +20,22 @@ class JoinHandle {
   JoinHandle& operator=(JoinHandle&& other) noexcept;
 
  public:
-  void join();
+  // returns:
+  //   Ok(true):  if the thread function completes normally
+  //   Ok(false): if it throws or panics
+  auto join() -> Result<bool, Error>;
 };
 
 struct Builder {
   usize stack_size = 0;
 
  public:
-  auto spawn(auto f) -> JoinHandle {
-    auto box_fn = Box<void()>::new_(mem::move(f));
-    return this->spawn_unchecked(mem::move(box_fn));
-  }
+  auto spawn_fn(Box<void()>) -> Result<JoinHandle, Error>;
 
-  auto spawn_unchecked(Box<void()>) -> JoinHandle;
+  auto spawn(auto f) -> Result<JoinHandle, Error> {
+    auto box_fn = Box<void()>::new_(mem::move(f));
+    return this->spawn_fn(mem::move(box_fn));
+  }
 };
 
 class Scope {
@@ -55,13 +48,15 @@ class Scope {
   Scope& operator=(const Scope&) = delete;
 
  public:
-  void spawn(auto f) {
-    auto thrd = Builder{}.spawn(mem::move(f));
-    _handles.push(mem::move(thrd));
+  auto spawn_fn(Box<void()> f) -> Result<Unit, Error>;
+
+  auto spawn(auto f) -> Result<Unit, Error> {
+    auto box_fn = Box<void()>::new_(mem::move(f));
+    return this->spawn_fn(mem::move(box_fn));
   }
 };
 
-auto spawn(auto f) -> JoinHandle {
+auto spawn(auto f) -> Result<JoinHandle, Error> {
   return Builder{}.spawn(mem::move(f));
 }
 

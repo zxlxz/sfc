@@ -209,6 +209,8 @@ void demo() {
 
 `Box<T>` owns one value. `Arc<T>` shares one with atomic reference counting. A `Mutex` holds no data itself: `lock()` returns a guard, and you protect the data you choose.
 
+`JoinHandle::join()` returns `Ok(true)` when the worker returns normally and `Ok(false)` when it throws. It returns `Err(NotJoinable)` when the handle is empty (for example, after a successful join), or `Err(OsError)` when a native operation fails.
+
 ```cpp
 void demo() {
   auto b = Box<int>::new_(7);

@@ -5,8 +5,6 @@
 
 namespace sfc::panic {
 
-struct PanicError {};
-
 void SourceLoc::fmt(fmt::Formatter& f) const {
   f.write_fmt({"{}:{}", Str::from_cstr(file), line});
 }
@@ -39,7 +37,7 @@ void panic_fmt(const fmt::Args& args, const SourceLoc& loc) {
   auto sys_out = sys::Stderr();
   (void)sys_out.write({buf._buf, buf._len});
 
-  throw PanicError{};
+  throw PanicError{loc};
 }
 
 }  // namespace sfc::panic

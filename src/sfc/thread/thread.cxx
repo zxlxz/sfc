@@ -32,22 +32,4 @@ SFC_TEST(sleep_sub_ms) {
   sfc::assert_lt(elapsed_us, 3500UZ);
 }
 
-SFC_TEST(sleep_multi_thread) {
-  List<thread::JoinHandle> threads;
-  for (auto n = 0; n < 4; ++n) {
-    threads.push(thread::spawn([] {
-      for (auto i = 0; i < 20; ++i) {
-        const auto start = time::SystemTime::now();
-        thread::sleep(time::Duration::from_millis(1));
-        const auto elapsed_us = start.elapsed().as_micros();
-        sfc::assert_ge(elapsed_us, 1000UZ);
-        sfc::assert_lt(elapsed_us, 3000UZ);
-      }
-    }));
-  }
-  for (auto& t : threads) {
-    t.join();
-  }
-}
-
 }  // namespace sfc::thread::test

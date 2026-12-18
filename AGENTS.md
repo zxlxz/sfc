@@ -6,6 +6,8 @@ SFC is a zero-STL, Rust-inspired foundational library for modern C++23, focused 
 
 ## Build and Test
 
+Build and test only the `sys` code selected for the host OS. The local development environment provides only the host toolchain and SDK. For example, on macOS, validate only the macOS path in `sys/posix` and skip the Linux and Windows paths.
+
 ```shell
 # configure
 cmake -B build
@@ -94,4 +96,4 @@ namespace sfc::list::test {   // namespace of the type + `::test`
 - No C++ standard headers, no `std::`.
 - Move assignment uses `mem::swap` to swap the contents of `*this` and `other`, instead of calling the destructor directly, to keep it `noexcept`.
 - Errors are `Result<T, E>` / `Option<T>`. `panic` unwinds by throwing, so exceptions must stay enabled.
-- Private members are named `_name` and declared first. Comments are short lowercase `//` lines in English.
+- Private members are named `_name` and declared first.
