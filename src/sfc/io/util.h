@@ -21,4 +21,8 @@ class Take : public IRead {
   auto read(Slice<u8> buf) -> Result<usize>;
 };
 
+auto IRead::take(this auto& self, u64 limit) -> Take {
+  return Take{self, limit};
+}
+
 }  // namespace sfc::io

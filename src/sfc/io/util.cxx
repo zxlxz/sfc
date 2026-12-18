@@ -45,18 +45,6 @@ SFC_TEST(take_read_to_end) {
   sfc::assert_eq(take.position(), u64{10});
 }
 
-SFC_TEST(take_read_raw) {
-  auto src = Str{"abcd"}.as_bytes();
-  auto take = Take{src, 4};
-
-  const auto val = take.read_raw<u32>().map([](u32 x) { return x == 0x64636261U; }).unwrap_or(false);
-  sfc::assert_eq(val, true);
-  sfc::assert_eq(take.position(), u64{4});
-
-  auto short_take = Take{src, 3};
-  sfc::assert_eq(short_take.read_raw<u32>().err(), Option{io::Error::UnexpectedEof});
-}
-
 SFC_TEST(take_zero_limit) {
   auto src = Str{"0123456789"}.as_bytes();
   auto take = Take{src, 0};

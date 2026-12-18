@@ -24,8 +24,6 @@ struct SeekFrom {
   }
 };
 
-class Take;
-
 class Read {
   struct VTbl {
     Result<usize> (*read)(void*, Slice<u8>);
@@ -49,8 +47,6 @@ class Read {
 
   auto read_to_end(List<u8>& buf) -> Result<usize>;
   auto read_to_string(String& buf) -> Result<usize>;
-
-  auto take(u64 limit) -> Take;
 };
 
 class Write {
@@ -104,6 +100,8 @@ class Seek {
   auto stream_position() -> Result<u64>;
 };
 
+class Take;
+
 struct IRead {
   auto read_exact(this auto& self, Slice<u8> buf) -> Result<> {
     return Read{self}.read_exact(buf);
@@ -117,12 +115,11 @@ struct IRead {
     return Read{self}.read_to_string(buf);
   }
 
+ public:
   template <trait::tv_copy_ T>
-  auto read_raw(this auto& self) -> Result<T> {
-    auto val = T{};
-    _TRY(Read{self}.read_exact(Slice<u8>{(u8*)(&val), sizeof(T)}));
-    return val;
-  }
+  auto read_raw(this auto& self) -> Result<T>;
+
+  auto take(this auto& self, u64 limit) -> Take;
 };
 
 struct IWrite {
@@ -133,6 +130,10 @@ struct IWrite {
   auto write_str(this auto& self, Str buf) -> Result<> {
     return Write{self}.write_all(buf.as_bytes());
   }
+
+ public:
+  template <trait::tv_copy_ T>
+  auto write_raw(this auto& self, const T& val) -> Result<>;
 };
 
 struct ISeek {

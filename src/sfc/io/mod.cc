@@ -41,10 +41,6 @@ auto Read::read_to_string(String& buf) -> Result<usize> {
   return this->read_to_end(buf.as_mut_list());
 }
 
-auto Read::take(u64 limit) -> Take {
-  return Take{*this, limit};
-}
-
 auto Write::write(Slice<const u8> buf) -> Result<usize> {
   return (_vtbl.write)(_self, buf);
 }
