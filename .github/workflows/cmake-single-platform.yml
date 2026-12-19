@@ -1,4 +1,4 @@
-name: CMake on a single platform
+name: CMake with LLVM
 
 on:
   push:
@@ -11,17 +11,41 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - os: ubuntu-latest
+          cc: /usr/lib/llvm-22/bin/clang
+          cxx: /usr/lib/llvm-22/bin/clang++
+          linker: LLD
+        - os: macos-latest
+          cc: /usr/bin/clang
+          cxx: /usr/bin/clang++
+          linker: DEFAULT
+        - os: windows-latest
+          cc: C:/Program Files/LLVM/bin/clang.exe
+          cxx: C:/Program Files/LLVM/bin/clang++.exe
+          linker: LLD
 
     steps:
     - uses: actions/checkout@v4
 
+    - name: Set up Windows SDK environment
+      if: runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@v1
+
     - name: Configure CMake
-      run: cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DCC=/usr/bin/gcc-15 -DCXX=/usr/bin/g++-15
+      run: >-
+        cmake -S . -B build -G Ninja
+        -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+        "-DCMAKE_C_COMPILER=${{ matrix.cc }}"
+        "-DCMAKE_CXX_COMPILER=${{ matrix.cxx }}"
+        -DCMAKE_LINKER_TYPE=${{ matrix.linker }}
 
     - name: Build
-      run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+      run: cmake --build build
 
     - name: Test
-      working-directory: ${{github.workspace}}
-      run: ./bin/sfc-test
+      run: ctest --test-dir build/src --output-on-failure --no-tests=error
