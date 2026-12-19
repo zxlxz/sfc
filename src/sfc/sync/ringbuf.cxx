@@ -105,8 +105,8 @@ SFC_TEST(mpmc_s1r1) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { sender(); });
-    scope.spawn([&]() { receiver(); });
+    scope.spawn([&]() { sender(); }).unwrap();
+    scope.spawn([&]() { receiver(); }).unwrap();
   }
 
   sfc::assert_eq(recv_cnt, CNT);
@@ -142,10 +142,10 @@ SFC_TEST(mpmc_s2r2) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { sender(+1); });
-    scope.spawn([&]() { sender(-1); });
-    scope.spawn([&]() { receiver(); });
-    scope.spawn([&]() { receiver(); });
+    scope.spawn([&]() { sender(+1); }).unwrap();
+    scope.spawn([&]() { sender(-1); }).unwrap();
+    scope.spawn([&]() { receiver(); }).unwrap();
+    scope.spawn([&]() { receiver(); }).unwrap();
   }
 
   sfc::assert_eq(recv_cnt.load(), 2 * u32{CNT});

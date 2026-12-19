@@ -8,8 +8,9 @@ struct Path {
   Str _inn = {};
 
  public:
-  Path(const auto& s) noexcept : _inn{s} {}
+  Path(Str s) noexcept : _inn{s} {}
 
+ public:
   auto as_str() const noexcept -> Str;
 
   auto file_name() const noexcept -> Str;

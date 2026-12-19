@@ -16,7 +16,7 @@ SFC_TEST(condvar_notify_one) {
       while (!ready) {
         cv.wait(lock);
       }
-    });
+    }).unwrap();
 
     thread::sleep_ms(5);
 
@@ -44,7 +44,7 @@ SFC_TEST(condvar_notify_all) {
         cv.wait(lock);
       }
       ++finished;
-    });
+    }).unwrap();
   }
 
   thread::sleep_ms(5);
@@ -81,7 +81,7 @@ SFC_TEST(condvar_wait_timeout) {
         return;
       }
     }
-  });
+  }).unwrap();
 
   thread::sleep_ms(5);
 
@@ -103,7 +103,7 @@ SFC_TEST(condvar_wait_while) {
     auto lock = mtx.lock();
     cv.wait_while(lock, [&]() { return count < 5U; });
     sfc::assert_eq(count, 5U);
-  });
+  }).unwrap();
 
   thread::sleep_ms(5);
 
@@ -136,7 +136,7 @@ SFC_TEST(condvar_producer_consumer) {
         ++produced;
         cv.notify_one();
       }
-    });
+    }).unwrap();
 
     scope.spawn([&]() {
       for (auto i = 0; i < (int)CNT; ++i) {
@@ -146,7 +146,7 @@ SFC_TEST(condvar_producer_consumer) {
         ++consumed;
         cv.notify_one();
       }
-    });
+    }).unwrap();
   }
 
   sfc::assert_eq(list.is_empty(), true);

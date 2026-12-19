@@ -83,7 +83,7 @@ SFC_TEST(cross_thread) {
         scope.spawn([&, i]() {
           auto rb = ra.clone();
           rb->_sum.fetch_add(i);
-        });
+        }).unwrap();
       }
     }  // joins all workers, dropping every clone
 

@@ -26,7 +26,7 @@ SFC_TEST(join) {
 }
 
 SFC_TEST(join_panicked) {
-  auto thrd = thread::spawn([] { panic::panic_fmt({"worker panicked"}); }).unwrap();
+  auto thrd = thread::spawn([] { throw 0; }).unwrap();
   sfc::assert_eq(thrd.join().unwrap(), false);
   sfc::assert_eq(thrd.join().unwrap_err(), Error::NotJoinable);
 }

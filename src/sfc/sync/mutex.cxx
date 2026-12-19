@@ -23,8 +23,8 @@ SFC_TEST(mutex) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { thread_func(); });
-    scope.spawn([&]() { thread_func(); });
+    scope.spawn([&]() { thread_func(); }).unwrap();
+    scope.spawn([&]() { thread_func(); }).unwrap();
   }
 
   for (auto i = 0U; i < list.len(); ++i) {
@@ -68,8 +68,8 @@ SFC_TEST(reentrant_lock) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { push("a"); });
-    scope.spawn([&]() { push("b"); });
+    scope.spawn([&]() { push("a"); }).unwrap();
+    scope.spawn([&]() { push("b"); }).unwrap();
   }
 
   for (auto i = 0UL; i < list.len(); ++i) {

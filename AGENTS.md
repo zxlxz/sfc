@@ -66,7 +66,7 @@ Every `.cc` and `.cxx` under `src/sfc/` is globbed into the build, so new files 
 - API design is similar to Rust std library.
 - Portable code has no platform `#if`. It calls `sys::...` functions, which have the same signature on every platform.
 - A type that allocates is built by a static factory: `new_()`, `with_capacity(n)`, `from_...()`. Its default constructor is the empty state.
-- Panics go through `sfc::assert_(cond, fmt, ...)` or `panic::panic_fmt`. Never write `throw` directly.
+- Panics go through `sfc::assert_(cond, fmt, ...)` or `panic::panic_fmt`.
 - `_TRY(expr)` is the `?` operator of Rust: it returns the `Err` early and yields the `Ok` value.
 - Operators stand in for Rust traits and are tagged with a `// trait: Name` comment: `operator*` derefs to a `Slice` or `Str`, `operator[]` indexes or sub-slices. There is no `operator<<`.
 - A type is printable once it defines `void fmt(auto& f) const`. An enum needs a free `to_str(E)`.
