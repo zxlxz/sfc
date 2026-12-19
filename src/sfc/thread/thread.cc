@@ -6,9 +6,10 @@ namespace sfc::thread {
 
 auto to_str(Error err) noexcept -> Str {
   switch (err) {
-    case Error::Success:     return "Success";
-    case Error::NotJoinable: return "NotJoinable";
-    case Error::OsError:     return "OsError";
+    case Error::Success:      return "Success";
+    case Error::NotJoinable:  return "NotJoinable";
+    case Error::OsError:      return "OsError";
+    case Error::RuntimeError: return "RuntimeError";
   }
   return "Unknown";
 }

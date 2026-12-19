@@ -15,9 +15,10 @@ using RawThread = unsigned long;
 #endif
 
 enum class Error {
-  Success = 0,
+  Success,
   NotJoinable,
   OsError,
+  RuntimeError,
 };
 auto to_str(Error) noexcept -> Str;
 

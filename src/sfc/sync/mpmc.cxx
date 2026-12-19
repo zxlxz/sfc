@@ -28,8 +28,8 @@ SFC_TEST(s1r1) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { sender(); });
-    scope.spawn([&]() { receiver(); });
+    scope.spawn([&]() { sender(); }).unwrap();
+    scope.spawn([&]() { receiver(); }).unwrap();
   }
 
   sfc::assert_eq(recv_cnt, CNT);
@@ -82,9 +82,9 @@ SFC_TEST(s2r1) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { sender(+1); });
-    scope.spawn([&]() { sender(-1); });
-    scope.spawn([&]() { receiver(); });
+    scope.spawn([&]() { sender(+1); }).unwrap();
+    scope.spawn([&]() { sender(-1); }).unwrap();
+    scope.spawn([&]() { receiver(); }).unwrap();
   }
 
   sfc::assert_eq(recv_cnt, 2 * u32{CNT});
@@ -113,9 +113,9 @@ SFC_TEST(s1r2) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { receiver(CNT); });
-    scope.spawn([&]() { receiver(CNT); });
-    scope.spawn([&]() { sender(); });
+    scope.spawn([&]() { receiver(CNT); }).unwrap();
+    scope.spawn([&]() { receiver(CNT); }).unwrap();
+    scope.spawn([&]() { sender(); }).unwrap();
   }
 
   sfc::assert_eq(recv_cnt.load(), 2 * CNT);
@@ -145,10 +145,10 @@ SFC_TEST(s2r2) {
 
   {
     auto scope = thread::Scope{};
-    scope.spawn([&]() { sender(+1); });
-    scope.spawn([&]() { sender(-1); });
-    scope.spawn([&]() { receiver(); });
-    scope.spawn([&]() { receiver(); });
+    scope.spawn([&]() { sender(+1); }).unwrap();
+    scope.spawn([&]() { sender(-1); }).unwrap();
+    scope.spawn([&]() { receiver(); }).unwrap();
+    scope.spawn([&]() { receiver(); }).unwrap();
   }
 
   sfc::assert_eq(recv_cnt.load(), 2 * u32{CNT});

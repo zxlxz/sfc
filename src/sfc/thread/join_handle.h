@@ -20,6 +20,8 @@ class JoinHandle {
   JoinHandle& operator=(JoinHandle&& other) noexcept;
 
  public:
+  auto is_joinable() const noexcept -> bool;
+
   // returns:
   //   Ok(true):  if the thread function completes normally
   //   Ok(false): if it throws or panics
@@ -38,22 +40,34 @@ struct Builder {
   }
 };
 
+// Captured references must remain valid until their threads finish.
 class Scope {
   List<JoinHandle> _handles;
 
  public:
-  Scope();
-  ~Scope();
+  explicit Scope();
+
+  // Joins remaining threads; terminates the process if join reports an error.
+  ~Scope() noexcept;
+
   Scope(const Scope&) = delete;
   Scope& operator=(const Scope&) = delete;
 
  public:
-  auto spawn_fn(Box<void()> f) -> Result<Unit, Error>;
-
+  // spawn a thread, and add its join handle to the scope
   auto spawn(auto f) -> Result<Unit, Error> {
     auto box_fn = Box<void()>::new_(mem::move(f));
     return this->spawn_fn(mem::move(box_fn));
   }
+
+  auto spawn_fn(Box<void()> f) -> Result<Unit, Error>;
+
+  // Attempts to join all threads.
+  // call `thread.join()->Result<bool, Error>` for each thread.
+  //  - RuntimeError reports a thread.join return Ok{false}
+  //  - OsError reports a thread.join return Err
+  // if returns RunTimeError, should retry joining the failed threads later.
+  auto join() noexcept -> Result<Unit, Error>;
 };
 
 auto spawn(auto f) -> Result<JoinHandle, Error> {

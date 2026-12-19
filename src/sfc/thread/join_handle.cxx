@@ -31,4 +31,40 @@ SFC_TEST(join_panicked) {
   sfc::assert_eq(thrd.join().unwrap_err(), Error::NotJoinable);
 }
 
+SFC_TEST(scope_join) {
+  auto value = 0;
+  auto scope = thread::Scope{};
+  scope.spawn([&]() { value = 42; }).unwrap();
+
+  scope.join().unwrap();
+  sfc::assert_eq(value, 42);
+  scope.join().unwrap();
+  scope.spawn([&]() { value = 84; }).unwrap();
+  scope.join().unwrap();
+  sfc::assert_eq(value, 84);
+}
+
+SFC_TEST(scope_join_panicked) {
+  auto value = true;
+  auto scope = thread::Scope{};
+  scope.spawn([] { throw 0; }).unwrap();
+  scope.spawn([&]() { value = false; }).unwrap();
+  thread::sleep_ms(1);
+
+  sfc::assert_eq(scope.join().err(), Option{Error::RuntimeError});
+  sfc::assert_eq(value, false);
+  sfc::assert_eq(scope.join().err(), option::None{});
+}
+
+SFC_TEST(scope_joins_during_unwind) {
+  auto value = 0;
+  try {
+    auto scope = thread::Scope{};
+    scope.spawn([&]() { value = 42; }).unwrap();
+    throw 0;
+  } catch (int) {
+    sfc::assert_eq(value, 42);
+  }
+}
+
 }  // namespace sfc::thread::test

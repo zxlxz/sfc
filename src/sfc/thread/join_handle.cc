@@ -23,6 +23,10 @@ JoinHandle& JoinHandle::operator=(JoinHandle&& other) noexcept {
   return *this;
 }
 
+auto JoinHandle::is_joinable() const noexcept -> bool {
+  return _inn._native != RawThread{};
+}
+
 auto JoinHandle::join() -> Result<bool, Error> {
   if (_inn._native == RawThread{}) {
     return Error::NotJoinable;
@@ -46,20 +50,44 @@ auto Builder::spawn_fn(Box<void()> fun) -> Result<JoinHandle, Error> {
 
 Scope::Scope() : _handles{List<JoinHandle>::new_()} {}
 
-Scope::~Scope() {
-  auto os_err_cnt = 0U;
-  for (auto& handle : _handles) {
-    if (auto ret = handle.join(); ret.is_err()) {
-      auto err = ret.unwrap_err_unchecked();
-      os_err_cnt += (err == Error::OsError);
-    }
-  }
-  if (os_err_cnt > 0) {
-    panic::panic_fmt({"Scope: failed to join all threads"});
+Scope::~Scope() noexcept {
+  const auto err = this->join().err();
+  if (err) {
+    panic_fmt({"Scope join failed with error: {}", *err});
   }
 }
 
+auto Scope::join() noexcept -> Result<Unit, Error> {
+  auto failed_cnt = usize{0U};
+  auto last_err = Error::Success;
+
+  for (auto& handle : _handles) {
+    if (!handle.is_joinable()) {
+      continue;
+    }
+    auto ret = handle.join();
+    if (ret.is_ok()) {
+      failed_cnt += ret.unwrap_unchecked() ? 0 : 1;
+    } else if (ret.is_err()) {
+      last_err = ret.unwrap_err_unchecked();
+    }
+  }
+
+  _handles.retain([](auto& handle) { return handle.is_joinable(); });
+
+  if (failed_cnt != 0) {
+    return Error::RuntimeError;
+  }
+
+  if (last_err != Error::Success) {
+    return last_err;
+  }
+
+  return Ok{};
+}
+
 auto Scope::spawn_fn(Box<void()> f) -> Result<Unit, Error> {
+  _handles.reserve(1);
   auto thrd = _TRY(Builder{}.spawn_fn(mem::move(f)));
   _handles.push(mem::move(thrd));
   return Ok{};
