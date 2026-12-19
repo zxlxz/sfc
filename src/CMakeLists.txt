@@ -1,10 +1,11 @@
 # config
-set(CMAKE_CXX_STANDARD 23)
-
-if (CMAKE_BUILD_TYPE MATCHES "Release|RelWithDebInfo")
+if (CMAKE_BUILD_TYPE MATCHES "Release")
   set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
-else()
-  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION OFF)
+endif()
+
+if (CMAKE_BUILD_TYPE MATCHES "Debug|RelWithDebInfo")
+  add_compile_options(-fsanitize=address,undefined)
+  add_link_options(-fsanitize=address,undefined)
 endif()
 
 # include

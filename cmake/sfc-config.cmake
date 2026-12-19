@@ -1,5 +1,3 @@
-# cmake config file for the sfc library
-
 # sfc
 get_filename_component(SFC_PATH "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 
