@@ -18,6 +18,15 @@ SFC_TEST(fn) {
   }
 }
 
+SFC_TEST(fn_copy) {
+  auto add = [offset = 2](int x) { return x + offset; };
+  auto fn = [&] {
+    auto original = ops::Fn<int(int)>{add};
+    return ops::Fn<int(int)>{original};
+  }();
+  sfc::assert_eq(fn(1), 3);
+}
+
 SFC_TEST(member_fn) {
   struct S {
     int operator()(int x) {

@@ -83,10 +83,10 @@ struct Fn<R(T...)> {
  public:
   Fn(pfn_t pf) : _self{nullptr}, _pfn{pf} {}
 
-  template <class X>
+  template <trait::not_<Fn> X>
   Fn(const X& x, mfn_t mf = Fn::kCall<X>) : _self{const_cast<X*>(&x)}, _mfn{mf} {}
 
-  template <class X>
+  template <trait::not_<Fn> X>
   Fn(X& x, mfn_t mf = Fn::kCallMut<X>) : _self{&x}, _mfn{mf} {}
 
  public:
