@@ -81,7 +81,9 @@ struct Slice<const T> {
 
  public:
   auto operator[](usize idx) const noexcept -> const T& {
-    sfc::assert_(idx < _len, "Slice::[]: idx(={}) out of range(={})", idx, _len);
+    if (idx >= _len) {
+      panic::panic_fmt({"Slice::[]: idx(={}) out of range(={})", idx, _len});
+    }
     return _ptr[idx];
   }
 
@@ -210,12 +212,16 @@ struct Slice {
 
  public:
   auto operator[](usize idx) const noexcept -> const T& {
-    sfc::assert_(idx < _len, "Slice::[]: idx(={}) out of range(={})", idx, _len);
+    if (idx >= _len) {
+      panic::panic_fmt({"Slice::[]: idx(={}) out of range(={})", idx, _len});
+    }
     return _ptr[idx];
   }
 
   auto operator[](usize idx) noexcept -> T& {
-    sfc::assert_(idx < _len, "Slice::[]: idx(={}) out of range(={})", idx, _len);
+    if (idx >= _len) {
+      panic::panic_fmt({"Slice::[]: idx(={}) out of range(={})", idx, _len});
+    }
     return _ptr[idx];
   }
 
@@ -261,8 +267,12 @@ struct Slice {
 
  public:
   void swap(usize i, usize j) noexcept {
-    sfc::assert_(i < _len, "Slice::[]: i(={}), out of range(={})", i, _len);
-    sfc::assert_(j < _len, "Slice::[]: j(={}), out of range(={})", j, _len);
+    if (i >= _len) {
+      panic::panic_fmt({"Slice::[]: i(={}), out of range(={})", i, _len});
+    }
+    if (j >= _len) {
+      panic::panic_fmt({"Slice::[]: j(={}), out of range(={})", j, _len});
+    }
     mem::swap(_ptr[i], _ptr[j]);
   }
 
@@ -274,8 +284,9 @@ struct Slice {
 
   void copy_from_slice(Slice<const T> src) noexcept {
     static_assert(__is_trivially_copyable(T));
-    sfc::assert_(
-        _len == src._len, "Slice::copy_from_slice: self.len(={}) != src.len(={})", _len, src._len);
+    if (_len != src._len) {
+      panic::panic_fmt({"Slice::copy_from_slice: self.len(={}) != src.len(={})", _len, src._len});
+    }
     ptr::copy_nonoverlapping(src._ptr, _ptr, _len);
   }
 

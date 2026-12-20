@@ -44,7 +44,7 @@ SFC re-imagines the “stdlib” surface for C++23 with explicit design: minimal
 ## 🔍 Design Principles
 
 1. Zero STL dependency – everything is internally defined. Only C and OS headers are used.
-2. Fail fast: `assert_` panics for broken invariants, `Result` / `Option` for expected failures.
+2. Fail fast: use `panic::panic_fmt` for broken invariants and `Result` / `Option` for expected failures.
 3. No hidden allocations: APIs surface ownership and lifetime.
 4. Cross-platform parity: the same signatures on Windows, macOS and Linux. Platform code lives only in `sys/`.
 5. Small and auditable: each module stays focused.
@@ -377,7 +377,7 @@ We optimize for small, reviewable changes.
 1. Fork & branch (`feat/xyz` or `fix/abc`).
 2. Write tests next to the code (`something.cxx`) using `SFC_TEST` + `sfc::assert_*`.
 3. Keep STL out – only C library and OS headers. C++ facilities come from `sfc/core`.
-4. Use existing patterns for memory and error handling: `Result` / `Option`, `sfc::assert_` for panics, no direct `throw`.
+4. Use existing patterns for memory and error handling: `Result` / `Option`, `panic::panic_fmt` in failure branches, no direct `throw`.
 5. Run `sfc-test` and ensure a clean `-Wall -Wextra` build.
 6. Open a PR with a concise rationale, and benchmark notes if it is perf-related.
 

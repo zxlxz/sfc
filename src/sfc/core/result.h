@@ -160,12 +160,16 @@ class [[nodiscard]] Result : ResultStorage<T, E> {
 
  public:
   auto unwrap() && -> T {
-    sfc::assert_(this->is_ok(), "called `Result::unwrap()` on Err({})", _err);
+    if (!this->is_ok()) {
+      panic::panic_fmt({"called `Result::unwrap()` on Err({})", _err});
+    }
     return mem::move(_ok);
   }
 
   auto unwrap_err() && -> E {
-    sfc::assert_(this->is_err(), "called `Result::unwrap_err()` on Ok({})", _ok);
+    if (!this->is_err()) {
+      panic::panic_fmt({"called `Result::unwrap_err()` on Ok({})", _ok});
+    }
     return mem::move(_err);
   }
 
@@ -175,7 +179,9 @@ class [[nodiscard]] Result : ResultStorage<T, E> {
   }
 
   auto expect(const auto& msg) -> T {
-    sfc::assert_(this->is_ok(), "{}: Err({})", msg, _err);
+    if (!this->is_ok()) {
+      panic::panic_fmt({"{}: Err({})", msg, _err});
+    }
     return mem::move(_ok);
   }
 
@@ -280,12 +286,16 @@ class [[nodiscard]] Result<T&, E> : ResultStorage<T&, E> {
 
  public:
   auto unwrap() -> T& {
-    sfc::assert_(this->is_ok(), "called `Result::unwrap()` on Err({})", this->_err);
+    if (!this->is_ok()) {
+      panic::panic_fmt({"called `Result::unwrap()` on Err({})", this->_err});
+    }
     return this->_ok;
   }
 
   auto unwrap_err() -> E {
-    sfc::assert_(this->is_err(), "called `Result::unwrap_err()` on Ok({})", this->_ok);
+    if (!this->is_err()) {
+      panic::panic_fmt({"called `Result::unwrap_err()` on Ok({})", this->_ok});
+    }
     return this->_err;
   }
 
@@ -295,7 +305,9 @@ class [[nodiscard]] Result<T&, E> : ResultStorage<T&, E> {
   }
 
   auto expect(const auto& msg) -> T& {
-    sfc::assert_(this->is_ok(), "{}: Err({})", msg, this->_err);
+    if (!this->is_ok()) {
+      panic::panic_fmt({"{}: Err({})", msg, this->_err});
+    }
     return this->_ok;
   }
 

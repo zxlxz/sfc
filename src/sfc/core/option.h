@@ -117,22 +117,30 @@ class Option : OptionStorage<T> {
   }
 
   auto operator->() const -> const T* {
-    sfc::assert_(this->is_some(), "Option::operator->: deref None()");
+    if (!this->is_some()) {
+      panic::panic_fmt({"Option::operator->: deref None()"});
+    }
     return &_val;
   }
 
   auto operator->() -> T* {
-    sfc::assert_(this->is_some(), "Option::operator->: deref None()");
+    if (!this->is_some()) {
+      panic::panic_fmt({"Option::operator->: deref None()"});
+    }
     return &_val;
   }
 
   auto operator*() const -> const T& {
-    sfc::assert_(this->is_some(), "Option::operator*: deref None()");
+    if (!this->is_some()) {
+      panic::panic_fmt({"Option::operator*: deref None()"});
+    }
     return _val;
   }
 
   auto operator*() -> T& {
-    sfc::assert_(this->is_some(), "Option::operator*: deref None()");
+    if (!this->is_some()) {
+      panic::panic_fmt({"Option::operator*: deref None()"});
+    }
     return _val;
   }
 
@@ -146,12 +154,16 @@ class Option : OptionStorage<T> {
 
  public:
   auto expect(const fmt::Fmts& fmts, const auto&... args) && -> T {
-    sfc::assert_(this->is_some(), fmts, args...);
+    if (!this->is_some()) {
+      panic::panic_fmt({fmts, args...});
+    }
     return mem::move(_val);
   }
 
   auto unwrap() && -> T {
-    sfc::assert_(this->is_some(), "Option::unwrap: not Some()");
+    if (!this->is_some()) {
+      panic::panic_fmt({"Option::unwrap: not Some()"});
+    }
     return mem::move(_val);
   }
 
@@ -264,12 +276,16 @@ class Option<T&> : OptionStorage<T&> {
 
  public:
   auto expect(const auto& msg) -> T& {
-    sfc::assert_(this->is_some(), "Option::expect: {}", msg);
+    if (!this->is_some()) {
+      panic::panic_fmt({"Option::expect: {}", msg});
+    }
     return *_ptr;
   }
 
   auto unwrap() -> T& {
-    sfc::assert_(this->is_some(), "Option::unwrap: None()");
+    if (!this->is_some()) {
+      panic::panic_fmt({"Option::unwrap: None()"});
+    }
     return *_ptr;
   }
 

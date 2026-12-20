@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 4.0)
 
 project(sfc)
+enable_testing()
 
 # dir
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/bin)

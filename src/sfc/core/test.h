@@ -6,17 +6,9 @@ namespace sfc::test {
 
 using panic::SourceLoc;
 
-struct AssertCond {
-  bool _val;
-  SourceLoc _loc;
-
- public:
-  AssertCond(bool val, SourceLoc loc = SourceLoc::current()) : _val{val}, _loc{loc} {}
-};
-
-inline void assert_(AssertCond cond, const fmt::Fmts& fmts, const auto&... args) {
-  if (cond._val) return;
-  panic::panic_fmt(fmt::Args{fmts, args...}, cond._loc);
+inline void assert_(bool cond, const fmt::Args& args, SourceLoc loc = SourceLoc::current()) {
+  if (cond) return;
+  panic::panic_fmt(args, loc);
 }
 
 void assert_eq(const auto& a, const auto& b, SourceLoc loc = SourceLoc::current()) {

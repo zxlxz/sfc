@@ -106,12 +106,16 @@ class [[nodiscard]] List {
   }
 
   auto operator[](usize idx) const noexcept -> const T& {
-    sfc::assert_(idx < _len, "List::[]: idx(={}) out of ids(={})", idx, _len);
+    if (idx >= _len) {
+      panic::panic_fmt({"List::[]: idx(={}) out of ids(={})", idx, _len});
+    }
     return _buf[idx];
   }
 
   auto operator[](usize idx) noexcept -> T& {
-    sfc::assert_(idx < _len, "List::[]: idx(={}) out of ids(={})", idx, _len);
+    if (idx >= _len) {
+      panic::panic_fmt({"List::[]: idx(={}) out of ids(={})", idx, _len});
+    }
     return _buf[idx];
   }
 
@@ -130,7 +134,9 @@ class [[nodiscard]] List {
  public:
   void set_len(usize new_len) noexcept {
     const auto cap = _buf.cap();
-    sfc::assert_(new_len <= cap, "List::set_len: new_len(={}) out of capacity(={})", new_len, cap);
+    if (new_len > cap) {
+      panic::panic_fmt({"List::set_len: new_len(={}) out of capacity(={})", new_len, cap});
+    }
     _len = new_len;
   }
 
@@ -152,7 +158,9 @@ class [[nodiscard]] List {
   }
 
   auto swap_remove(usize idx) -> T {
-    sfc::assert_(idx < _len, "List::swap_remove: idx({}) out of range([0, {}))", idx, _len);
+    if (idx >= _len) {
+      panic::panic_fmt({"List::swap_remove: idx({}) out of range([0, {}))", idx, _len});
+    }
 
     auto base_ptr = _buf.as_mut_ptr();
     auto value = ptr::read(base_ptr + idx);
@@ -194,7 +202,9 @@ class [[nodiscard]] List {
   }
 
   auto insert(usize idx, T val) -> T& {
-    sfc::assert_(idx <= _len, "List::insert: idx(={}) out of ids([0,{}))", idx, _len);
+    if (idx > _len) {
+      panic::panic_fmt({"List::insert: idx(={}) out of ids([0,{}))", idx, _len});
+    }
 
     this->reserve(1);
 
@@ -208,7 +218,9 @@ class [[nodiscard]] List {
   }
 
   auto remove(usize idx) -> T {
-    sfc::assert_(idx < _len, "List::remove: idx(={}) out of ids([0,{}))", idx, _len);
+    if (idx >= _len) {
+      panic::panic_fmt({"List::remove: idx(={}) out of ids([0,{}))", idx, _len});
+    }
 
     const auto p = _buf.as_mut_ptr() + idx;
     auto ret = ptr::read(p);
@@ -225,7 +237,9 @@ class [[nodiscard]] List {
   }
 
   void append(List& other) {
-    sfc::assert_(&other != this, "List::append: cannot append self");
+    if (&other == this) {
+      panic::panic_fmt({"List::append: cannot append self"});
+    }
     this->extend_from_slice(other.as_slice());
     other.set_len(0);
   }

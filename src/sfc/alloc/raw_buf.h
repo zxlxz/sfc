@@ -40,7 +40,9 @@ class RawBuf {
     }
 
     const auto p = (T*)a.allocate(Layout::array<T>(capacity));
-    test::assert_(p != nullptr, "RawBuf::with_capacity(capacity={}): allocate failed", capacity);
+    if (p == nullptr) {
+      panic::panic_fmt({"RawBuf::with_capacity(capacity={}): allocate failed", capacity});
+    }
     return RawBuf{p, capacity, a};
   }
 
@@ -49,8 +51,9 @@ class RawBuf {
       return RawBuf{nullptr, 0, a};
     }
     const auto p = (T*)a.allocate_zeroed(Layout::array<T>(capacity));
-    test::assert_(
-        p != nullptr, "RawBuf::with_capacity_zeroed(capacity={}): allocate failed", capacity);
+    if (p == nullptr) {
+      panic::panic_fmt({"RawBuf::with_capacity_zeroed(capacity={}): allocate failed", capacity});
+    }
     return RawBuf{p, capacity, a};
   }
 
@@ -116,8 +119,8 @@ class RawBuf {
   void shrink_unchecked(usize new_cap) noexcept {
     const auto layout = Layout::array<T>(_cap);
     const auto new_ptr = _a.shrink(_ptr, layout, new_cap * sizeof(T));
-    if (new_cap != 0) {
-      test::assert_(new_ptr, "RawBuf::shrink_unchecked(new_cap={}): allocate failed", new_cap);
+    if (new_cap != 0 && new_ptr == nullptr) {
+      panic::panic_fmt({"RawBuf::shrink_unchecked(new_cap={}): allocate failed", new_cap});
     }
     this->set_ptr_and_cap(new_ptr, new_cap);
   }
@@ -126,8 +129,10 @@ class RawBuf {
     const auto layout = Layout::array<T>(_cap);
     const auto new_cap = len + additional;
     const auto new_ptr = _a.grow(_ptr, layout, new_cap * sizeof(T));
-    test::assert_(
-        new_ptr, "RawBuf::grow_unchecked(len={}, additional={}): allocate failed", len, additional);
+    if (new_ptr == nullptr) {
+      panic::panic_fmt(
+          {"RawBuf::grow_unchecked(len={}, additional={}): allocate failed", len, additional});
+    }
     this->set_ptr_and_cap(new_ptr, len + additional);
   }
 };

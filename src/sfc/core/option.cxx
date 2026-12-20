@@ -89,6 +89,26 @@ SFC_TEST(unwrap) {
   sfc::assert_eq(Option{10}.unwrap_or(5), 10);
 }
 
+SFC_TEST(expect_skips_diagnostic_on_success) {
+  struct Diagnostic {
+    int& address_calls;
+
+    auto operator&() const -> const Diagnostic* {
+      ++address_calls;
+      return this;
+    }
+
+    void fmt(fmt::Formatter& f) const {
+      f.write_str("diagnostic");
+    }
+  };
+
+  auto address_calls = 0;
+  const auto diagnostic = Diagnostic{address_calls};
+  sfc::assert_eq(Option{10}.expect("{}", diagnostic), 10);
+  sfc::assert_eq(address_calls, 0);
+}
+
 SFC_TEST(and_or) {
   sfc::assert_eq(Option<int>{} & Option{1}, None{});
   sfc::assert_eq(Option{10} & Option{1}, Option{1});
