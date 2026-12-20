@@ -4,6 +4,26 @@ namespace sfc::fmt::test {
 
 using string::format;
 
+SFC_TEST(fmts) {
+  constexpr auto empty = Fmts{""};
+  static_assert(empty._str_len == 0 && empty._seg_cnt == 0);
+
+  constexpr auto literal = Fmts{"abc"};
+  static_assert(literal._str_len == 3 && literal._seg_cnt == 0);
+
+  constexpr auto mixed = Fmts{"a{:04}b{:.2f}c"};
+  static_assert(mixed._str_len == 14 && mixed._seg_cnt == 2);
+  static_assert(mixed._segs[0].start == 1 && mixed._segs[0].end == 5);
+  static_assert(mixed._segs[1].start == 7 && mixed._segs[1].end == 12);
+  static_assert(mixed._segs[0].spec._fill == '0' && mixed._segs[0].spec._width == 4);
+  static_assert(mixed._segs[1].spec._precision == 2 && mixed._segs[1].spec._type == 'f');
+
+  constexpr auto adjacent = Fmts{"{}{}"};
+  static_assert(adjacent._seg_cnt == 2);
+  static_assert(adjacent._segs[0].start == 0 && adjacent._segs[0].end == 1);
+  static_assert(adjacent._segs[1].start == 2 && adjacent._segs[1].end == 3);
+}
+
 SFC_TEST(str) {
   sfc::assert_eq(format("[{:5}]", "x"), "[x    ]");
   sfc::assert_eq(format("[{:<5}]", "x"), "[x    ]");

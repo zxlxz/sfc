@@ -6,9 +6,6 @@ namespace sfc::fmt {
 
 struct Formatter;
 
-template <class T>
-struct XArg;
-
 struct Spec {
   char _fill = 0;
   char _align = 0;  // [<>^=]
@@ -42,14 +39,7 @@ struct Spec {
   }
 
   auto sign(bool is_neg) const -> str::Str;
-
   auto prefix() const -> str::Str;
-
- public:
-  template <class T>
-  auto operator%(const T& val) const -> XArg<T> {
-    return {*this, val};
-  }
 
  public:
   struct Parser {
@@ -58,7 +48,7 @@ struct Spec {
 
    public:
     constexpr auto pop() -> char {
-      return _ptr < _end ? *_ptr++ : 0;
+      return _ptr < _end ? *_ptr++ : char(0);
     }
 
     constexpr auto pop_if(auto... c) -> char {
@@ -74,19 +64,17 @@ struct Spec {
         const auto c = *_ptr;
         if (!(c >= '0' && c <= '9')) break;
         res = res * 10 + u32(c - '0');
-        if (res > num::max_value<T>()) {
-          throw "integer is too large for type";
-        }
+        if (res > num::max_value<T>()) throw "fmt::Spec::parse: integer too large";
       }
-      return (T)res;
+      return T(res);
     }
   };
 
   // [[fill]align][sign][#][0][width][.precision][type]
-  consteval static auto from_str(auto s) -> Spec {
-    if (s._len == 0) return {};
+  constexpr static auto from_str(const char* begin, const char* end) -> Spec {
+    if (begin == end) return {};
 
-    auto p = Parser{s._ptr, s._ptr + s._len};
+    auto p = Parser{begin, end};
     p.pop_if(':');
 
     auto res = Spec{};
@@ -116,39 +104,35 @@ struct Spec {
 
 struct Fmts {
   static constexpr auto kMaxLen = 16U;
-  struct Fill {
-    const char* _ptr = nullptr;
-    usize _len = 0;
+  struct Segment {
+    u32 start;  // match '{'
+    u32 end;    // match '}'
+    Spec spec;
   };
 
-  struct Item {
-    Fill _fill = {};
-    Spec _spec = {};
-  };
-
-  usize _len = 0;
-  Item _vals[kMaxLen] = {};
-  Fill _tail = {};
+  const char* _str = nullptr;
+  u32 _str_len = 0;
+  u32 _seg_cnt = 0;
+  Segment _segs[kMaxLen] = {};
 
  public:
-  consteval Fmts(const char* s) noexcept {
+  consteval Fmts(const char* s) : _str{s}, _str_len{u32(__builtin_strlen(s))} {
 #if !defined(__INTELLISENSE__) && !defined(__clang_analyzer__)
-    auto read_to = [&](const char* p, char c) {
-      while (*p && *p != c) {
-        p++;
+    const auto end = s + _str_len;
+    auto read_to = [end](const char* p, char c) {
+      while (p != end && *p != c) {
+        ++p;
       }
       return p;
     };
-
     auto p = s;
-    for (_len = 0U; _len < kMaxLen; ++_len) {
+    for (; _seg_cnt < kMaxLen; ++_seg_cnt) {
       const auto a = read_to(p, '{');
       const auto b = read_to(a, '}');
-      if (*a != '{' || *b != '}') break;
-      _vals[_len] = {Fill{p, usize(a - p)}, Spec::from_str(Fill{a + 1, usize(b - a) - 1})};
+      if (b == end) break;
+      _segs[_seg_cnt] = {u32(a - s), u32(b - s), Spec::from_str(a + 1, b)};
       p = b + 1;
     }
-    _tail = Fill{p, __builtin_strlen(p)};
 #endif
   }
 };
@@ -200,17 +184,16 @@ struct Debug {
 };
 
 struct Display {
-  template <class Self>
-  static void fmt(const Self& self, auto& f) {
-    if constexpr (trait::class_<Self>) {
-      self.fmt(f);
-    } else if constexpr (trait::enum_<Self>) {
-      // enum must impl `to_str` for Display
-      // if wants numeric form, cast it to underlying type manually
-      f.write_str(to_str(self));
-    } else {
-      Debug::fmt(self, f);
-    }
+  static void fmt(const auto& self, auto& f) {
+    Debug::fmt(self, f);
+  }
+
+  static void fmt(const trait::class_ auto& self, auto& f) {
+    self.fmt(f);
+  }
+
+  static void fmt(const trait::enum_ auto& self, auto& f) {
+    f.write_str(to_str(self));
   }
 
   template <class T, usize N>

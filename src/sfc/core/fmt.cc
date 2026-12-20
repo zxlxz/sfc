@@ -216,9 +216,18 @@ void Formatter::DebugStruct::key(Str key) {
 }
 
 void Formatter::write_fmt(const Args& args) {
-  for (u32 i = 0; i < args._fmts._len; ++i) {
-    const auto [fill, spec] = args._fmts._vals[i];
-    this->write_str({fill._ptr, fill._len});
+  const auto& fmts = args._fmts;
+  auto get_fill = [&](u32 idx) -> Str {
+    const auto start = idx == 0 ? 0U : fmts._segs[idx - 1].end + 1;
+    const auto end = idx == fmts._seg_cnt ? fmts._str_len : fmts._segs[idx].start;
+    return Str{fmts._str + start, end - start};
+  };
+
+  for (u32 i = 0; i < fmts._seg_cnt; ++i) {
+    const auto fill = get_fill(i);
+    const auto spec = fmts._segs[i].spec;
+
+    this->write_str(fill);
 
     const auto xarg = args._args[i];
     const auto xfmt = args._func[i];
@@ -228,8 +237,8 @@ void Formatter::write_fmt(const Args& args) {
     this->_spec = old_spec;
   }
 
-  const auto tail = args._fmts._tail;
-  this->write_str({tail._ptr, tail._len});
+  const auto last_fill = get_fill(fmts._seg_cnt);
+  this->write_str(last_fill);
 }
 
 }  // namespace sfc::fmt

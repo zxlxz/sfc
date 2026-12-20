@@ -11,9 +11,10 @@ SFC_TEST(str_) {
   sfc::assert_eq(format("{}", p), "hello");
 }
 
-SFC_TEST(xfmt) {
-  auto f = [](auto& f) { f.write_str("hello"); };
-  sfc::assert_eq(format("{}", XFmt{f}), "hello");
+SFC_TEST(format_segments) {
+  sfc::assert_eq(format("literal {"), "literal {");
+  sfc::assert_eq(format("left {:04} / {} tail {", 7, 8), "left 0007 / 8 tail {");
+  sfc::assert_eq(format("{}{}", 7, 8), "78");
 }
 
 SFC_TEST(list) {

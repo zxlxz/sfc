@@ -153,29 +153,6 @@ struct Formatter::DebugStruct : Block {
   }
 };
 
-template <class F>
-struct XFmt {
-  mutable F _fmt;
-
-  void fmt(auto& f) const {
-    _fmt(f);
-  }
-};
-
-template <class T>
-struct XArg {
-  Spec _spec;
-  const T& _val;
-
- public:
-  void fmt(auto& f) const {
-    const auto old_spec = f._spec;
-    f._spec = _spec;
-    Display::fmt(_val, f);
-    f._spec = old_spec;
-  }
-};
-
 Args::Args(const Fmts& fmts, const auto&... args) : _fmts{fmts}, _args{&args...} {
   static_assert(sizeof...(args) <= kMaxLen, "fmt::Args: too many arguments, should(<= 16)");
   if constexpr (sizeof...(args) > 0) {
