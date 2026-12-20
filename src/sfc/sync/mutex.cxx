@@ -1,9 +1,9 @@
-#include "sfc/test/test.h"
+#include "sfc/test.h"
 #include "sfc/log.h"
 #include "sfc/thread.h"
 #include "sfc/sync/mutex.h"
 
-namespace sfc::sync::test {
+namespace sfc::sync {
 
 SFC_TEST(mutex) {
   static constexpr auto CNT = 10U;
@@ -28,7 +28,7 @@ SFC_TEST(mutex) {
   }
 
   for (auto i = 0U; i < list.len(); ++i) {
-    sfc::assert_eq(list[i], i);
+    test::assert_eq(list[i], i);
   }
 }
 
@@ -37,15 +37,15 @@ SFC_TEST(mutex_try_lock) {
 
   {
     auto guard = mtx.try_lock();
-    sfc::assert_eq(guard.is_some(), true);
+    test::assert_eq(guard.is_some(), true);
   }
 
   {
     auto guard1 = mtx.try_lock();
-    sfc::assert_eq(guard1.is_some(), true);
+    test::assert_eq(guard1.is_some(), true);
 
     auto guard2 = mtx.try_lock();
-    sfc::assert_eq(guard2.is_some(), false);
+    test::assert_eq(guard2.is_some(), false);
   }
 }
 
@@ -73,8 +73,8 @@ SFC_TEST(reentrant_lock) {
   }
 
   for (auto i = 0UL; i < list.len(); ++i) {
-    sfc::assert_eq(list[i], i);
+    test::assert_eq(list[i], i);
   }
 }
 
-}  // namespace sfc::sync::test
+}  // namespace sfc::sync

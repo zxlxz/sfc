@@ -1,7 +1,7 @@
 #include "sfc/core/trait.h"
 #include "sfc/test.h"
 
-namespace sfc::trait::test {
+namespace sfc::trait {
 
 struct A {
   A() = default;
@@ -86,4 +86,4 @@ SFC_TEST(trait_copy) {
   static_assert(!trait::tv_copy_<X<C>>);
 }
 
-}  // namespace sfc::trait::test
+}  // namespace sfc::trait

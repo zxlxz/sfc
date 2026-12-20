@@ -1,8 +1,8 @@
 #include "sfc/log.h"
 
-#include "sfc/test/test.h"
+#include "sfc/test.h"
 
-namespace sfc::log::test {
+namespace sfc::log {
 
 SFC_TEST(log_funcs) {
   log::global().set_level(log::Level::Trace);
@@ -15,4 +15,4 @@ SFC_TEST(log_funcs) {
   log::fatal("log {}", 6);
 }
 
-}  // namespace sfc::log::test
+}  // namespace sfc::log

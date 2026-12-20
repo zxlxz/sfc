@@ -1,7 +1,7 @@
 #include "sfc/test.h"
 #include "sfc/core/cmp.h"
 
-namespace sfc::cmp::test {
+namespace sfc::cmp {
 
 SFC_TEST(max) {
   static_assert(cmp::max(0, -1) == 0);
@@ -13,4 +13,4 @@ SFC_TEST(min) {
   static_assert(cmp::min(1, 2) == 1);
 }
 
-}  // namespace sfc::cmp::test
+}  // namespace sfc::cmp

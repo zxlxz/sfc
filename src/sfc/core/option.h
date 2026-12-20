@@ -4,7 +4,7 @@
 #include "sfc/core/mem.h"
 #include "sfc/core/ops.h"
 #include "sfc/core/fmts.h"
-#include "sfc/core/test.h"
+#include "sfc/core/panic.h"
 
 namespace sfc::option {
 

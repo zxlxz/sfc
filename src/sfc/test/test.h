@@ -4,7 +4,7 @@
 
 namespace sfc::test {
 
-using Loc = panic::SourceLoc;
+using panic::SourceLoc;
 
 enum class Status {
   None,
@@ -18,7 +18,7 @@ struct Test {
   using Fun = void (*)();
   Str _type;
   Fun _func;
-  Loc _loc;
+  SourceLoc _loc;
   Status _stat = Status::None;
   Test* _next = nullptr;
 
@@ -26,7 +26,7 @@ struct Test {
   auto mod_name() const noexcept -> Str;
   auto func_name() const noexcept -> Str;
   auto status() const noexcept -> Status;
-  auto location() const noexcept -> Loc;
+  auto location() const noexcept -> SourceLoc;
 
  public:
   void set_status(Status stat);

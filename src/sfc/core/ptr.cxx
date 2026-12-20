@@ -1,6 +1,6 @@
-#include "sfc/test/test.h"
+#include "sfc/test.h"
 
-namespace sfc::ptr::test {
+namespace sfc::ptr {
 
 struct LifeCnt {
   int* _cnt;
@@ -42,17 +42,17 @@ SFC_TEST(unique) {
   using UPtr = ptr::Unique<int>;
 
   auto p1 = UPtr{};
-  sfc::assert_eq(p1.ptr(), nullptr);
+  test::assert_eq(p1.ptr(), nullptr);
 
   auto val = 3;
   auto u2 = UPtr{&val};
   auto& u2_ptr = u2._ptr;
-  sfc::assert_eq(u2.ptr(), &val);
-  sfc::assert_eq(u2.ptr(), &val);
+  test::assert_eq(u2.ptr(), &val);
+  test::assert_eq(u2.ptr(), &val);
 
   auto u3 = mem::move(u2);
-  sfc::assert_eq(u3.ptr(), &val);
-  sfc::assert_eq(u2_ptr, nullptr);
+  test::assert_eq(u3.ptr(), &val);
+  test::assert_eq(u2_ptr, nullptr);
 }
 
 SFC_TEST(read_write_ref) {
@@ -63,15 +63,15 @@ SFC_TEST(read_write_ref) {
 
   {
     ptr::write(dst, RefCnt{cnt});
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
   }
 
   {
     auto tmp = ptr::read(dst);
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
   }
 
-  sfc::assert_eq(cnt, 0);
+  test::assert_eq(cnt, 0);
 }
 
 SFC_TEST(read_write_life) {
@@ -82,15 +82,15 @@ SFC_TEST(read_write_life) {
 
   {
     ptr::write(dst, LifeCnt{cnt});
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
   }
 
   {
     auto tmp = ptr::read(dst);
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
   }
 
-  sfc::assert_eq(cnt, 0);
+  test::assert_eq(cnt, 0);
 }
 
 SFC_TEST(drop_in_place) {
@@ -98,15 +98,15 @@ SFC_TEST(drop_in_place) {
 
   alignas(RefCnt) char buf[sizeof(RefCnt)];
   auto* p = new (buf) RefCnt{cnt};
-  sfc::assert_eq(cnt, 1);
+  test::assert_eq(cnt, 1);
 
   // drop (p, 0)
   ptr::drop_in_place(p, 0);
-  sfc::assert_eq(cnt, 1);
+  test::assert_eq(cnt, 1);
 
   // drop(p, 1)
   ptr::drop_in_place(p);
-  sfc::assert_eq(cnt, 0);
+  test::assert_eq(cnt, 0);
 }
 
 SFC_TEST(write_bytes) {
@@ -116,48 +116,48 @@ SFC_TEST(write_bytes) {
   };
 
   ptr::write_bytes(&v2u, 0x01, 1);
-  sfc::assert_eq(v8b[0], 0x01);
-  sfc::assert_eq(v8b[1], 0x01);
-  sfc::assert_eq(v8b[2], 0x01);
-  sfc::assert_eq(v8b[3], 0x01);
+  test::assert_eq(v8b[0], 0x01);
+  test::assert_eq(v8b[1], 0x01);
+  test::assert_eq(v8b[2], 0x01);
+  test::assert_eq(v8b[3], 0x01);
 }
 
 SFC_TEST(copy) {
   int v[] = {1, 1, 2, 2};
   ptr::copy(v, v + 2, 2);
-  sfc::assert_eq(v[0], 1);
-  sfc::assert_eq(v[1], 1);
-  sfc::assert_eq(v[2], 1);
-  sfc::assert_eq(v[3], 1);
+  test::assert_eq(v[0], 1);
+  test::assert_eq(v[1], 1);
+  test::assert_eq(v[2], 1);
+  test::assert_eq(v[3], 1);
 }
 
 SFC_TEST(copy_nonoverlapping) {
   int v[] = {1, 1, 2, 2};
   ptr::copy_nonoverlapping(v, v + 2, 2);
-  sfc::assert_eq(v[0], 1);
-  sfc::assert_eq(v[1], 1);
-  sfc::assert_eq(v[2], 1);
-  sfc::assert_eq(v[3], 1);
+  test::assert_eq(v[0], 1);
+  test::assert_eq(v[1], 1);
+  test::assert_eq(v[2], 1);
+  test::assert_eq(v[3], 1);
 }
 
 SFC_TEST(shift_elements_left) {
   int v[] = {0, 1, 2, 3, 4};
   ptr::shift_elements_left(v + 1, 4, 1);
-  sfc::assert_eq(v[0], 1);
-  sfc::assert_eq(v[1], 2);
-  sfc::assert_eq(v[2], 3);
-  sfc::assert_eq(v[3], 4);
-  sfc::assert_eq(v[4], 4);
+  test::assert_eq(v[0], 1);
+  test::assert_eq(v[1], 2);
+  test::assert_eq(v[2], 3);
+  test::assert_eq(v[3], 4);
+  test::assert_eq(v[4], 4);
 }
 
 SFC_TEST(shift_elements_right) {
   int v[] = {0, 1, 2, 3, 4};
   ptr::shift_elements_right(v, 4, 1);
-  sfc::assert_eq(v[0], 0);
-  sfc::assert_eq(v[1], 0);
-  sfc::assert_eq(v[2], 1);
-  sfc::assert_eq(v[3], 2);
-  sfc::assert_eq(v[4], 3);
+  test::assert_eq(v[0], 0);
+  test::assert_eq(v[1], 0);
+  test::assert_eq(v[2], 1);
+  test::assert_eq(v[3], 2);
+  test::assert_eq(v[4], 3);
 }
 
-}  // namespace sfc::ptr::test
+}  // namespace sfc::ptr

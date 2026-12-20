@@ -1,6 +1,6 @@
-#include "sfc/test/test.h"
+#include "sfc/test.h"
 
-namespace sfc::list::test {
+namespace sfc::list {
 
 struct RefCnt {
   int* _cnt;
@@ -24,8 +24,8 @@ SFC_TEST(index) {
   int tmp[] = {0, 1, 2, 3};
 
   auto v = List<int>::from(tmp);
-  sfc::assert_eq(v[0], 0);
-  sfc::assert_eq(v[1], 1);
+  test::assert_eq(v[0], 0);
+  test::assert_eq(v[1], 1);
 }
 
 SFC_TEST(slice) {
@@ -33,8 +33,8 @@ SFC_TEST(slice) {
 
   auto v = List<int>::from(tmp);
   auto s = v.as_slice();
-  sfc::assert_eq(s.as_ptr(), v.as_ptr());
-  sfc::assert_eq(s.len(), v.len());
+  test::assert_eq(s.as_ptr(), v.as_ptr());
+  test::assert_eq(s.len(), v.len());
 }
 
 SFC_TEST(clone) {
@@ -43,8 +43,8 @@ SFC_TEST(clone) {
   auto x = List<u32>::from(tmp);
   auto y = x.clone();
   for (auto i = 0U; i < x.len(); ++i) {
-    sfc::assert_eq(x[i], i);
-    sfc::assert_eq(y[i], i);
+    test::assert_eq(x[i], i);
+    test::assert_eq(y[i], i);
   }
 }
 
@@ -54,18 +54,18 @@ SFC_TEST(push) {
   auto v = List<int>::from(tmp);
   v.push(4);
   v.push(5);
-  sfc::assert_eq(v.len(), 6U);
-  sfc::assert_eq(v[v.len() - 1], 5);
+  test::assert_eq(v.len(), 6U);
+  test::assert_eq(v[v.len() - 1], 5);
 }
 
 SFC_TEST(pop) {
   int tmp[] = {0, 1, 2, 3};
 
   auto v = List<int>::from(tmp);
-  sfc::assert_eq(v.pop().unwrap(), 3);
-  sfc::assert_eq(v.pop().unwrap(), 2);
-  sfc::assert_eq(v.pop().unwrap(), 1);
-  sfc::assert_eq(v.pop().unwrap(), 0);
+  test::assert_eq(v.pop().unwrap(), 3);
+  test::assert_eq(v.pop().unwrap(), 2);
+  test::assert_eq(v.pop().unwrap(), 1);
+  test::assert_eq(v.pop().unwrap(), 0);
 };
 
 SFC_TEST(insert) {
@@ -74,9 +74,9 @@ SFC_TEST(insert) {
   auto v = List<u32>::from(tmp);
   v.insert(2U, 2);
   v.insert(4U, 4);
-  sfc::assert_eq(v.len(), 5U);
+  test::assert_eq(v.len(), 5U);
   for (auto i = 0U; i < 5U; ++i) {
-    sfc::assert_eq(v[i], i);
+    test::assert_eq(v[i], i);
   }
 }
 
@@ -85,36 +85,36 @@ SFC_TEST(remove) {
 
   auto v = List<int>::from(tmp);
   v.remove(1);
-  sfc::assert_eq(v.len(), 3U);
-  sfc::assert_eq(v[2], 3);
+  test::assert_eq(v.len(), 3U);
+  test::assert_eq(v[2], 3);
 }
 
 SFC_TEST(reserve) {
   auto v = List<int>::with_capacity(10);
-  sfc::assert_eq(v.capacity(), 10U);
+  test::assert_eq(v.capacity(), 10U);
   for (auto i = 0; i < 10; ++i) {
     v.push(i);
   }
   v.reserve(1);
 
-  sfc::assert_ge(v.capacity(), 10U);
-  sfc::assert_le(v.capacity(), 20U);
+  test::assert_ge(v.capacity(), 10U);
+  test::assert_le(v.capacity(), 20U);
 }
 
 SFC_TEST(shrink) {
   auto v = List<int>::with_capacity(10);
-  sfc::assert_eq(v.capacity(), 10U);
+  test::assert_eq(v.capacity(), 10U);
   v.shrink_to(5);
-  sfc::assert_ge(v.capacity(), 5U);
+  test::assert_ge(v.capacity(), 5U);
 }
 
 SFC_TEST(shrink_to_fit) {
   auto v = List<int>::with_capacity(10);
-  sfc::assert_eq(v.capacity(), 10U);
+  test::assert_eq(v.capacity(), 10U);
   v.push(1);
   v.push(2);
   v.shrink_to_fit();
-  sfc::assert_eq(v.capacity(), 2U);
+  test::assert_eq(v.capacity(), 2U);
 }
 
 SFC_TEST(drain) {
@@ -122,11 +122,11 @@ SFC_TEST(drain) {
 
   auto v = List<int>::from(tmp);
   v.drain({2, 4});
-  sfc::assert_eq(v.len(), 4U);
-  sfc::assert_eq(v[0], 0);
-  sfc::assert_eq(v[1], 1);
-  sfc::assert_eq(v[2], 4);
-  sfc::assert_eq(v[3], 5);
+  test::assert_eq(v.len(), 4U);
+  test::assert_eq(v[0], 0);
+  test::assert_eq(v[1], 1);
+  test::assert_eq(v[2], 4);
+  test::assert_eq(v[3], 5);
 }
 
 SFC_TEST(memory) {
@@ -136,24 +136,24 @@ SFC_TEST(memory) {
   // push
   for (auto i = 0; i < 10; ++i) {
     v.push(RefCnt{cnt});
-    sfc::assert_eq(cnt, i + 1);
+    test::assert_eq(cnt, i + 1);
   }
 
   // pop
   v.pop();
-  sfc::assert_eq(cnt, 9);
+  test::assert_eq(cnt, 9);
 
   // insert
   v.insert(5, RefCnt{cnt});
-  sfc::assert_eq(cnt, 10);
+  test::assert_eq(cnt, 10);
 
   // remove
   v.remove(5);
-  sfc::assert_eq(cnt, 9);
+  test::assert_eq(cnt, 9);
 
   // drain
   v.drain({0, 5});
-  sfc::assert_eq(cnt, 4);
+  test::assert_eq(cnt, 4);
 }
 
 SFC_TEST(retain) {
@@ -161,7 +161,7 @@ SFC_TEST(retain) {
   {
     auto v = List<int>::new_();
     v.retain([](int) { return false; });
-    sfc::assert_eq(v.len(), 0U);
+    test::assert_eq(v.len(), 0U);
   }
 
   // normal
@@ -169,9 +169,9 @@ SFC_TEST(retain) {
     u32 tmp[] = {0, 1, 2, 3, 4, 5};
     auto v = List<u32>::from(tmp);
     v.retain([](u32 x) { return x % 2 == 0; });
-    sfc::assert_eq(v.len(), 3U);
+    test::assert_eq(v.len(), 3U);
     for (auto i = 0U; i < v.len(); ++i) {
-      sfc::assert_eq(v[i], i * 2);
+      test::assert_eq(v[i], i * 2);
     }
   }
 
@@ -180,9 +180,9 @@ SFC_TEST(retain) {
     u32 tmp[] = {0, 1, 2, 3, 4, 5};
     auto v = List<u32>::from(tmp);
     v.retain([](u32) { return true; });
-    sfc::assert_eq(v.len(), 6U);
+    test::assert_eq(v.len(), 6U);
     for (auto i = 0U; i < v.len(); ++i) {
-      sfc::assert_eq(v[i], i);
+      test::assert_eq(v[i], i);
     }
   }
 
@@ -191,8 +191,8 @@ SFC_TEST(retain) {
     int tmp[] = {0, 1, 2, 3, 4, 5};
     auto v = List<int>::from(tmp);
     v.retain([](int) { return false; });
-    sfc::assert_eq(v.len(), 0U);
+    test::assert_eq(v.len(), 0U);
   }
 }
 
-}  // namespace sfc::list::test
+}  // namespace sfc::list

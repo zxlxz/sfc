@@ -2,50 +2,50 @@
 #include "sfc/thread.h"
 #include "sfc/sync/ringbuf.h"
 
-namespace sfc::sync::ringbuf::test {
+namespace sfc::sync::ringbuf {
 
 SFC_TEST(base) {
   auto mq = RingBuf<u32>::with_capacity(4);
 
   const auto r0 = mq.pop();
-  sfc::assert_eq(r0, Option<u32>{});
+  test::assert_eq(r0, Option<u32>{});
 
   for (auto i = 0U; i < 4U; ++i) {
-    sfc::assert_eq(mq.push(i), Option<u32>{});
+    test::assert_eq(mq.push(i), Option<u32>{});
   }
 
   for (auto i = 0U; i < 4U; ++i) {
     const auto val = mq.pop();
-    sfc::assert_eq(val, Option{i});
+    test::assert_eq(val, Option{i});
   }
 
-  sfc::assert_eq(mq.pop(), Option<u32>{});
+  test::assert_eq(mq.pop(), Option<u32>{});
 }
 
 SFC_TEST(push_full) {
   const auto cap = 4U;
   auto mq = RingBuf<u32>::with_capacity(cap);
   for (auto i = 0U; i < cap; ++i) {
-    sfc::assert_eq(mq.push(i), Option<u32>{});
+    test::assert_eq(mq.push(i), Option<u32>{});
   }
-  sfc::assert_eq(mq.is_empty(), false);
-  sfc::assert_eq(mq.is_full(), true);
+  test::assert_eq(mq.is_empty(), false);
+  test::assert_eq(mq.is_full(), true);
 
   auto val = cap + 1;
-  sfc::assert_eq(mq.push(val), Option{cap + 1});  // full
-  sfc::assert_eq(mq.is_full(), true);
+  test::assert_eq(mq.push(val), Option{cap + 1});  // full
+  test::assert_eq(mq.is_full(), true);
 
   for (auto i = 0U; i < cap; ++i) {
     const auto val = mq.pop();
-    sfc::assert_eq(val, Option{i});
+    test::assert_eq(val, Option{i});
 
-    sfc::assert_eq(mq.is_full(), false);
-    sfc::assert_eq(mq.push(cap + i), Option<u32>{});
-    sfc::assert_eq(mq.is_full(), true);
+    test::assert_eq(mq.is_full(), false);
+    test::assert_eq(mq.push(cap + i), Option<u32>{});
+    test::assert_eq(mq.is_full(), true);
   }
 
   for (auto i = 0U; i < cap; ++i) {
-    sfc::assert_eq(mq.pop(), Option{cap + i});
+    test::assert_eq(mq.pop(), Option{cap + i});
   }
 }
 
@@ -56,11 +56,11 @@ SFC_TEST(clear) {
   }
 
   mq.clear();
-  sfc::assert_eq(mq.pop(), Option<int>{});
+  test::assert_eq(mq.pop(), Option<int>{});
 
-  sfc::assert_eq(mq.push(42), Option<int>{});
+  test::assert_eq(mq.push(42), Option<int>{});
   const auto val = mq.pop();
-  sfc::assert_eq(val, Option{42});
+  test::assert_eq(val, Option{42});
 }
 
 SFC_TEST(fifo_order) {
@@ -72,7 +72,7 @@ SFC_TEST(fifo_order) {
 
   for (auto i = 0; i < 10; ++i) {
     const auto val = mq.pop();
-    sfc::assert_eq(val, Option{i});
+    test::assert_eq(val, Option{i});
   }
 }
 
@@ -109,8 +109,8 @@ SFC_TEST(mpmc_s1r1) {
     scope.spawn([&]() { receiver(); }).unwrap();
   }
 
-  sfc::assert_eq(recv_cnt, CNT);
-  sfc::assert_eq(recv_sum, CNT * (CNT - 1) / 2);
+  test::assert_eq(recv_cnt, CNT);
+  test::assert_eq(recv_sum, CNT * (CNT - 1) / 2);
 }
 
 SFC_TEST(mpmc_s2r2) {
@@ -148,8 +148,8 @@ SFC_TEST(mpmc_s2r2) {
     scope.spawn([&]() { receiver(); }).unwrap();
   }
 
-  sfc::assert_eq(recv_cnt.load(), 2 * u32{CNT});
-  sfc::assert_eq(recv_sum.load(), 0);
+  test::assert_eq(recv_cnt.load(), 2 * u32{CNT});
+  test::assert_eq(recv_sum.load(), 0);
 }
 
-}  // namespace sfc::sync::ringbuf::test
+}  // namespace sfc::sync::ringbuf

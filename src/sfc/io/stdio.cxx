@@ -1,7 +1,7 @@
 #include "sfc/test.h"
 #include "sfc/io/stdio.h"
 
-namespace sfc::io::test {
+namespace sfc::io {
 
 SFC_TEST(stdout) {
   auto out = Stdout();
@@ -14,4 +14,4 @@ SFC_TEST(stderr) {
   out.write_str("  stderr test\n");
   out.flush();
 }
-}  // namespace sfc::io::test
+}  // namespace sfc::io

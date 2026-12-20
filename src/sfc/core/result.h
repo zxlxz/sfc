@@ -287,28 +287,28 @@ class [[nodiscard]] Result<T&, E> : ResultStorage<T&, E> {
  public:
   auto unwrap() -> T& {
     if (!this->is_ok()) {
-      panic::panic_fmt({"called `Result::unwrap()` on Err({})", this->_err});
+      panic::panic_fmt({"called `Result::unwrap()` on Err({})", _err});
     }
-    return this->_ok;
+    return _ok;
   }
 
   auto unwrap_err() -> E {
     if (!this->is_err()) {
-      panic::panic_fmt({"called `Result::unwrap_err()` on Ok({})", this->_ok});
+      panic::panic_fmt({"called `Result::unwrap_err()` on Ok({})", _ok});
     }
-    return this->_err;
+    return _err;
   }
 
   auto unwrap_or(T default_val) -> T& {
-    if (this->is_ok()) return this->_ok;
+    if (this->is_ok()) return _ok;
     return default_val;
   }
 
   auto expect(const auto& msg) -> T& {
     if (!this->is_ok()) {
-      panic::panic_fmt({"{}: Err({})", msg, this->_err});
+      panic::panic_fmt({"{}: Err({})", msg, _err});
     }
-    return this->_ok;
+    return _ok;
   }
 
   auto ok() -> Option<T&> {

@@ -1,8 +1,8 @@
-#include "sfc/test/test.h"
+#include "sfc/test.h"
 #include "sfc/thread.h"
 #include "sfc/sync/arc.h"
 
-namespace sfc::sync::test {
+namespace sfc::sync {
 
 struct Cnter {
   int* _cnt;
@@ -26,13 +26,13 @@ SFC_TEST(own) {
 
   {
     auto ra = Arc<Cnter>::new_(cnt);
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
 
     auto rb = mem::move(ra);
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
   }
 
-  sfc::assert_eq(cnt, 0);
+  test::assert_eq(cnt, 0);
 }
 
 SFC_TEST(clone) {
@@ -40,13 +40,13 @@ SFC_TEST(clone) {
 
   {
     const auto ra = Arc<Cnter>::new_(cnt);
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
 
     const auto rb = ra.clone();
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
   }
 
-  sfc::assert_eq(cnt, 0);
+  test::assert_eq(cnt, 0);
 }
 
 SFC_TEST(cross_thread) {
@@ -75,7 +75,7 @@ SFC_TEST(cross_thread) {
 
   {
     auto ra = Arc<Shared>::new_(&observe, cnt);
-    sfc::assert_eq(cnt, 1);
+    test::assert_eq(cnt, 1);
 
     {
       auto scope = thread::Scope{};
@@ -87,12 +87,12 @@ SFC_TEST(cross_thread) {
       }
     }  // joins all workers, dropping every clone
 
-    sfc::assert_eq(cnt, 1);  // only the original Arc remains
-    sfc::assert_eq(ra->_sum.load(), total);
+    test::assert_eq(cnt, 1);  // only the original Arc remains
+    test::assert_eq(ra->_sum.load(), total);
   }  // last drop: destroys Shared, publishing the final sum to observe
 
-  sfc::assert_eq(observe, total);
-  sfc::assert_eq(cnt, 0);
+  test::assert_eq(observe, total);
+  test::assert_eq(cnt, 0);
 }
 
-}  // namespace sfc::sync::test
+}  // namespace sfc::sync

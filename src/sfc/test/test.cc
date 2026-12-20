@@ -59,7 +59,7 @@ auto Test::status() const noexcept -> Status {
   return _stat;
 }
 
-auto Test::location() const noexcept -> Loc {
+auto Test::location() const noexcept -> SourceLoc {
   return _loc;
 }
 
