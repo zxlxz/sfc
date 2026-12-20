@@ -2,6 +2,36 @@
 
 namespace sfc::slice {
 
+SFC_TEST(byte_io) {
+  const u8 source[] = {1, 2, 3};
+  u8 buf[2] = {};
+  auto input = Slice{source};
+
+  test::assert_eq(input.read(buf).ok(), Option{2UZ});
+  test::assert_eq(buf[0], u8{1});
+  test::assert_eq(buf[1], u8{2});
+  test::assert_eq(input.len(), 1UZ);
+  test::assert_eq(input.read(buf).ok(), Option{1UZ});
+  test::assert_eq(input.read(buf).ok(), Option{0UZ});
+
+  u8 mutable_source[] = {4, 5, 6};
+  auto mutable_input = Slice{mutable_source};
+  test::assert_eq(mutable_input.read(Slice{buf, 0}).ok(), Option{0UZ});
+  test::assert_eq(mutable_input.read(buf).ok(), Option{2UZ});
+  test::assert_eq(buf[0], u8{4});
+  test::assert_eq(buf[1], u8{5});
+  test::assert_eq(mutable_input.len(), 1UZ);
+
+  auto output = Slice{buf};
+  test::assert_eq(output.write(Slice<const u8>{source, 0}).ok(), Option{0UZ});
+  test::assert_eq(output.write(Slice{source}).ok(), Option{2UZ});
+  test::assert_eq(buf[0], u8{1});
+  test::assert_eq(buf[1], u8{2});
+  test::assert_eq(output.len(), 0UZ);
+  test::assert_eq(output.write(Slice{source}).ok(), Option{0UZ});
+  test::assert_eq(output.flush().is_ok(), true);
+}
+
 SFC_TEST(simple) {
   {
     const auto a = Slice<int>{};
