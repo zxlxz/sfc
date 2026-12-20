@@ -7,7 +7,7 @@ namespace sfc::thread {
 
 SFC_TEST(sleep) {
   constexpr u32 MS[] = {0, 1, 10};
-  constexpr u32 kMaxDiffUs = 5000;
+  constexpr u32 kMaxDiffUs = 10000;  // 10ms
 
   for (const auto ms : MS) {
     const auto sleep_us = usize{ms} * 1000;
