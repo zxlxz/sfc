@@ -74,7 +74,6 @@ struct Formatter::Block {
   u32 _fields = 0;
 
  public:
-  auto pair(this const auto& self) -> Tuple<Str, Str>;
   void next(this auto& self);
   void finish(this auto& self);
 };

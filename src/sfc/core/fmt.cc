@@ -132,17 +132,22 @@ auto Formatter::debug_struct(Str name, Option<bool> pretty) -> DebugStruct {
   return DebugStruct{*this, is_pretty};
 }
 
-template <class Self>
-auto Formatter::Block::pair([[maybe_unused]] this const Self& self) -> Tuple<Str, Str> {
-  if constexpr (trait::any_<Self, DebugTuple>) return {"(", ")"};
-  if constexpr (trait::any_<Self, DebugList, DebugSet>) return {"[", "]"};
-  if constexpr (trait::any_<Self, DebugMap, DebugStruct>) return {"{", "}"};
-  return {"", ""};
-}
+struct BlockPair {
+  Str _open;
+  Str _close;
 
-template <class Self>
-void Formatter::Block::next(this Self& self) {
-  const auto [s_open, _] = self.pair();
+ public:
+  template <class T>
+  static auto for_value([[maybe_unused]] const T& blk) -> BlockPair {
+    if constexpr (trait::any_<T, Formatter::DebugTuple>) return {"(", ")"};
+    if constexpr (trait::any_<T, Formatter::DebugList, Formatter::DebugSet>) return {"[", "]"};
+    if constexpr (trait::any_<T, Formatter::DebugMap, Formatter::DebugStruct>) return {"{", "}"};
+    return {"", ""};
+  }
+};
+
+void Formatter::Block::next(this auto& self) {
+  const auto [s_open, _] = BlockPair::for_value(self);
 
   if (self._fields == 0) {
     self._fmt.write_str(s_open);
@@ -168,9 +173,8 @@ void Formatter::Block::next(this Self& self) {
   self._fields += 1;
 }
 
-template <class Self>
-void Formatter::Block::finish(this Self& self) {
-  const auto [open, close] = self.pair();
+void Formatter::Block::finish(this auto& self) {
+  const auto [open, close] = BlockPair::for_value(self);
 
   if (self._fields == 0) {
     self._fmt.write_str(open);
