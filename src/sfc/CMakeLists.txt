@@ -13,6 +13,7 @@ endfunction()
 # sfc
 add_library(sfc)
 target_compile_features(sfc PUBLIC cxx_std_23)
+target_compile_options(sfc PRIVATE -flto=thin)
 
 # sfc-test
 add_executable(sfc-test)
