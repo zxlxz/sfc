@@ -53,7 +53,7 @@ Scope::Scope() : _handles{List<JoinHandle>::new_()} {}
 Scope::~Scope() noexcept {
   const auto err = this->join().err();
   if (err) {
-    panic_fmt({"Scope join failed with error: {}", *err});
+    panic::panic_fmt({"Scope join failed with error: {}", *err});
   }
 }
 

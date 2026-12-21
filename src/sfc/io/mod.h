@@ -74,7 +74,7 @@ class Write {
 
   auto write_all(Slice<const u8> buf) -> Result<>;
   auto write_str(Str buf) -> Result<>;
-  auto write_fmt(const fmt::Args& args) -> Result<>;
+  auto write_fmt(fmt::Args args) -> Result<>;
 };
 
 class Seek {

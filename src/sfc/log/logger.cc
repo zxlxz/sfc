@@ -82,7 +82,7 @@ auto Sink::push_str(Level level, Str message) -> void {
   _vtbl.write_str(_self, sbuf.as_str());
 }
 
-void Sink::push_fmt(Level level, const fmt::Args& args) {
+void Sink::push_fmt(Level level, fmt::Args args) {
   const auto time_now = time::SystemTime::now();
   const auto time_str = log::time_str(time_now);
   const auto level_str = log::level_str(level);
@@ -117,7 +117,7 @@ void Logger::write_str(Level level, Str message) {
   _sink.push_str(level, message);
 }
 
-void Logger::write_fmt(Level level, const fmt::Args& args) {
+void Logger::write_fmt(Level level, fmt::Args args) {
   if (level < _level) {
     return;
   }

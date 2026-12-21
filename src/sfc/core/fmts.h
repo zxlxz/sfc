@@ -135,6 +135,8 @@ struct Fmts {
     }
 #endif
   }
+
+  Fmts(const Fmts&) = delete;
 };
 
 struct Args {
