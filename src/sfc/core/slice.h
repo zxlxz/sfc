@@ -39,142 +39,10 @@ struct Iter : iter::DoubleEndedIterator<T&> {
 };
 
 template <class T>
-struct Slice;
-
-template <class T>
 struct Chunks;
 
 template <class T>
 struct Windows;
-
-template <class T>
-struct Slice<const T> {
-  const T* _ptr = nullptr;
-  usize _len = 0;
-
- public:
-  constexpr Slice() noexcept = default;
-
-  constexpr Slice(const T* ptr, usize len) noexcept : _ptr{ptr}, _len{len} {}
-
-  template <usize N>
-  constexpr Slice(const T (&v)[N]) noexcept : _ptr{v}, _len{N} {}
-
-  constexpr Slice(Slice<T> v) noexcept : _ptr{v._ptr}, _len{v._len} {}
-
- public:
-  constexpr auto ptr() const noexcept -> const T* {
-    return _ptr;
-  }
-
-  constexpr auto len() const noexcept -> usize {
-    return _len;
-  }
-
-  constexpr auto as_ptr() const noexcept -> const T* {
-    return _ptr;
-  }
-
-  constexpr auto is_empty() const noexcept -> bool {
-    return _len == 0;
-  }
-
- public:
-  auto operator[](usize idx) const noexcept -> const T& {
-    if (idx >= _len) {
-      panic::panic_fmt({"Slice::[]: idx(={}) out of range(={})", idx, _len});
-    }
-    return _ptr[idx];
-  }
-
-  auto operator[](Range ids) const noexcept -> Slice<const T> {
-    ids = ids.wrap(_len);
-    return Slice<const T>{_ptr + ids._start, ids.len()};
-  }
-
-  auto first() const noexcept -> Option<const T&> {
-    if (_len == 0) return {};
-    return _ptr[0];
-  }
-
-  auto last() const noexcept -> Option<const T&> {
-    if (_len == 0) return {};
-    return _ptr[_len - 1];
-  }
-
-  auto split_at(usize mid) const noexcept -> Tuple<Slice<const T>, Slice<const T>> {
-    const auto x = mid < _len ? mid : _len;
-    return Tuple{Slice<const T>{_ptr, x}, Slice<const T>{_ptr + x, _len - x}};
-  }
-
- public:
-  auto iter() const noexcept -> Iter<const T> {
-    return {_ptr, _len};
-  }
-
-  auto windows(usize n) const noexcept -> Windows<const T> {
-    return {*this, n};
-  }
-
-  auto chunks(usize n) const noexcept -> Chunks<const T> {
-    return {*this, n};
-  }
-
- public:
-  // trait: fmt::Display
-  void fmt(auto& f) const {
-    f.debug_list().entries(this->iter()).finish();
-  }
-
-  // trait: io::Read
-  auto read(Slice<u8> buf) noexcept -> io::Result<usize> requires(trait::same_<T, u8>);
-
-  // trait: serde::Serialize
-  void serialize(auto& ser) const {
-    auto imp = ser.serialize_seq();
-    for (const auto& t : *this) {
-      imp.serialize_element(t);
-    }
-    imp.finish();
-  }
-
- public:
-  // trait: ranged-for
-  friend auto begin(Slice self) -> const T* {
-    return self._ptr;
-  }
-
-  // trait: ranged-for
-  friend auto end(Slice self) -> const T* {
-    return self._ptr + self._len;
-  }
-
-  // trait: ops::Eq
-  auto operator==(Slice other) const noexcept -> bool {
-    if (_len != other._len) return false;
-    for (auto i = 0UL; i < _len; ++i) {
-      if (_ptr[i] != other._ptr[i]) return false;
-    }
-    return true;
-  }
-
-  auto contains(const T& val) const noexcept -> bool {
-    for (const auto& x : *this) {
-      if (x == val) return true;
-    }
-    return false;
-  }
-
-  auto starts_with(Slice<const T> needle) const noexcept -> bool {
-    if (_len < needle._len) return false;
-    return needle == Slice{_ptr, needle._len};
-  }
-
-  auto ends_with(Slice<const T> needle) const -> bool {
-    if (_len < needle._len) return false;
-    return needle == Slice{_ptr + _len - needle._len, needle._len};
-  }
-};
 
 template <class T>
 struct Slice {
@@ -188,6 +56,10 @@ struct Slice {
 
   template <usize N>
   constexpr Slice(T (&v)[N]) noexcept : _ptr{v}, _len{N} {}
+
+  template <class U>
+  constexpr Slice(const Slice<U>& other) noexcept requires(trait::same_<T, const U>)
+      : _ptr{other._ptr}, _len{other._len} {}
 
  public:
   constexpr auto ptr() const noexcept -> T* {
@@ -256,12 +128,12 @@ struct Slice {
   }
 
   auto split_at(usize mid) const noexcept -> Tuple<Slice<const T>, Slice<const T>> {
-    const auto x = mid < _len ? mid : _len;
+    const usize x = mid < _len ? mid : _len;
     return Tuple{Slice<const T>{_ptr, x}, Slice<const T>{_ptr + x, _len - x}};
   }
 
   auto split_at_mut(usize mid) noexcept -> Tuple<Slice, Slice> {
-    const auto x = mid < _len ? mid : _len;
+    const usize x = mid < _len ? mid : _len;
     return Tuple{Slice{_ptr, x}, Slice{_ptr + x, _len - x}};
   }
 
@@ -321,15 +193,6 @@ struct Slice {
     f.debug_list().entries(this->iter()).finish();
   }
 
-  // trait: io::Read
-  auto read(Slice<u8> buf) noexcept -> io::Result<usize> requires(trait::same_<T, u8>);
-
-  // trait: io::Write
-  auto write(Slice<const u8> buf) noexcept -> io::Result<usize> requires(trait::same_<T, u8>);
-
-  // trait: io::Write
-  auto flush() noexcept -> io::Result<> requires(trait::same_<T, u8>);
-
   // trait: serde::Serialize
   void serialize(auto& ser) const {
     auto imp = ser.serialize_seq();
@@ -338,6 +201,16 @@ struct Slice {
     }
     imp.finish();
   }
+
+ public:
+  // trait: io::Read
+  auto read(Slice<u8> buf) noexcept -> io::Result<usize> requires(trait::same_<const T, const u8>);
+
+  // trait: io::Write
+  auto write(Slice<const u8> buf) noexcept -> io::Result<usize> requires(trait::same_<T, u8>);
+
+  // trait: io::Write
+  auto flush() noexcept -> io::Result<> requires(trait::same_<T, u8>);
 
  public:
   // trait: ranged-for
@@ -353,15 +226,15 @@ struct Slice {
   // trait: ops::Eq
   auto operator==(Slice other) const noexcept -> bool {
     if (_len != other._len) return false;
-    for (auto i = 0UL; i < _len; ++i) {
+    for (usize i = 0UL; i < _len; ++i) {
       if (_ptr[i] != other._ptr[i]) return false;
     }
     return true;
   }
 
   auto contains(const T& val) const noexcept -> bool {
-    for (const auto& x : *this) {
-      if (x == val) return true;
+    for (usize i = 0UL; i < _len; ++i) {
+      if (_ptr[i] == val) return true;
     }
     return false;
   }
