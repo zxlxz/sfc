@@ -52,27 +52,33 @@ class Logger {
 
 auto global() -> Logger&;
 
-void trace(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void trace(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   log::global().write_fmt(Level::Trace, fmt::Args{fmts, args...});
 }
 
-void debug(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void debug(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   log::global().write_fmt(Level::Debug, fmt::Args{fmts, args...});
 }
 
-void info(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void info(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   log::global().write_fmt(Level::Info, fmt::Args{fmts, args...});
 }
 
-void warn(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void warn(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   log::global().write_fmt(Level::Warn, fmt::Args{fmts, args...});
 }
 
-void error(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void error(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   log::global().write_fmt(Level::Error, fmt::Args{fmts, args...});
 }
 
-void fatal(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void fatal(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   log::global().write_fmt(Level::Fatal, fmt::Args{fmts, args...});
 }
 

@@ -353,7 +353,7 @@ Each module lives in `src/sfc/<mod>/`. A unit is `<x>.h` + `<x>.cc`, with its te
 | Strings | `std::string` | Borrowed `Str` and owning `String` |
 | Collections | Broad, legacy semantics | Purpose-built, STL-free, predictable |
 | ABI / linkage | Vendor and version sensitive | Self-contained static library |
-| Formatting | `<format>` heavy machinery | Lightweight compile-time checked `Fmts` |
+| Formatting | `<format>` heavy machinery | Lightweight `Fmts<N>` with compile-time placeholder count checking |
 | Hidden allocations | Possible in algorithms | Surfaced and explicit |
 
 ---

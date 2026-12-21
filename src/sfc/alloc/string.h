@@ -119,7 +119,8 @@ class [[nodiscard]] String {
   }
 };
 
-auto format(const fmt::Fmts& fmts, const auto&... args) -> String {
+template <class... U>
+auto format(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) -> String {
   auto out = String::new_();
   fmt::write(out, fmts, args...);
   return out;

@@ -153,11 +153,14 @@ struct Formatter::DebugStruct : Block {
   }
 };
 
-Args::Args(const Fmts& fmts, const auto&... args) : _fmts{fmts}, _args{&args...} {
-  static_assert(sizeof...(args) <= kMaxLen, "fmt::Args: too many arguments, should(<= 16)");
+template <class... U>
+Args::Args(const Fmts<sizeof...(U)>& fmts, const U&... args)
+    : _str{fmts._str}, _len{fmts._len}, _cnt{fmts._cnt}, _segs{fmts._segs}, _args{&args...} {
+  static_assert(sizeof...(args) <= kMaxLen, "fmt::Args: too many arguments");
+
   if constexpr (sizeof...(args) > 0) {
-    [[maybe_unused]] const auto f = []<class U>(const U&) -> Func {
-      return [](const void* p, Formatter& f) { Display::fmt(*(const U*)p, f); };
+    [[maybe_unused]] const auto f = []<class X>(const X&) -> Func {
+      return [](const void* p, Formatter& f) { Display::fmt(*(const X*)p, f); };
     };
     static const Func kFuncList[] = {f(args)...};
     _func = kFuncList;
@@ -165,7 +168,8 @@ Args::Args(const Fmts& fmts, const auto&... args) : _fmts{fmts}, _args{&args...}
 }
 
 // macro: write!(out, arg...)
-void write(auto& out, const fmt::Fmts& fmts, const auto&... args) {
+template <class W, class... U>
+void write(W& out, const Fmts<sizeof...(U)>& fmts, const U&... args) {
   if constexpr (requires { out.write_fmt({fmts, args...}); }) {
     out.write_fmt({fmts, args...});
   } else {
@@ -173,7 +177,8 @@ void write(auto& out, const fmt::Fmts& fmts, const auto&... args) {
   }
 }
 
-void writeln(auto& out, const fmt::Fmts& fmts, const auto&... args) {
+template <class W, class... U>
+void writeln(W& out, const Fmts<sizeof...(U)>& fmts, const U&... args) {
   fmt::write(out, fmts, args...);
   out.write_str("\n");
 }

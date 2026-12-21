@@ -24,6 +24,7 @@ struct PanicError {
   SourceLoc loc;
 };
 
+[[noreturn]] void panic_imp(str::Str msg, SourceLoc loc = SourceLoc::current());
 [[noreturn]] void panic_fmt(fmt::Args args, SourceLoc loc = SourceLoc::current());
 
 }  // namespace sfc::panic

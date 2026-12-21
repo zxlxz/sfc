@@ -230,10 +230,10 @@ void Formatter::write_fmt(const Args& args) {
     }
   };
 
-  const auto pats = Str{args._fmts._str, args._fmts._str_len};
-  const auto segs = Slice{args._fmts._segs, args._fmts._seg_cnt};
-  const auto vals = Slice{args._args, args._fmts._seg_cnt};
-  const auto fmts = Slice{args._func, args._fmts._seg_cnt};
+  const auto pats = Str{args._str, args._len};
+  const auto segs = Slice{args._segs, args._cnt};
+  const auto vals = Slice{args._args, args._cnt};
+  const auto fmts = Slice{args._func, args._cnt};
 
   auto get_fill = [&](u32 idx) -> Str {
     const auto start = idx == 0 ? 0U : segs[idx - 1].end + 1;

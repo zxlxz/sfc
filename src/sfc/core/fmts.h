@@ -18,25 +18,12 @@ struct Spec {
   u8 _precision = 0;  // max precision is 255
 
  public:
-  auto type(char default_type = 0) const -> char {
-    return _type ? _type : default_type;
-  }
+  auto type(char default_type = 0) const -> char;
+  auto align(char default_align = 0) const -> char;
+  auto fill(char default_type = ' ') const -> char;
 
-  auto align(char default_align = 0) const -> char {
-    return _align ? _align : default_align;
-  }
-
-  auto fill(char default_type = ' ') const -> char {
-    return _fill ? _fill : default_type;
-  }
-
-  auto width() const -> u32 {
-    return _width;
-  }
-
-  auto precision(u32 default_prec = 0) const -> u32 {
-    return _point ? _precision : default_prec;
-  }
+  auto width() const -> u32;
+  auto precision(u32 default_prec = 0) const -> u32;
 
   auto sign(bool is_neg) const -> str::Str;
   auto prefix() const -> str::Str;
@@ -102,23 +89,23 @@ struct Spec {
   }
 };
 
-struct Fmts {
-  static constexpr auto kMaxLen = 16U;
-  struct Segment {
-    u32 start;  // match '{'
-    u32 end;    // match '}'
-    Spec spec;
-  };
+struct FmtSegment {
+  u32 start;  // match '{'
+  u32 end;    // match '}'
+  Spec spec;
+};
 
+template <usize N>
+struct Fmts {
   const char* _str = nullptr;
-  u32 _str_len = 0;
-  u32 _seg_cnt = 0;
-  Segment _segs[kMaxLen] = {};
+  u32 _len = 0;
+  u32 _cnt = 0;
+  FmtSegment _segs[N == 0 ? 1 : N] = {};
 
  public:
-  consteval Fmts(const char* s) : _str{s}, _str_len{u32(__builtin_strlen(s))} {
+  consteval Fmts(const char* s) : _str{s}, _len{u32(__builtin_strlen(s))} {
 #if !defined(__INTELLISENSE__) && !defined(__clang_analyzer__)
-    const auto end = s + _str_len;
+    const auto end = s + _len;
     auto read_to = [end](const char* p, char c) {
       while (p != end && *p != c) {
         ++p;
@@ -126,13 +113,17 @@ struct Fmts {
       return p;
     };
     auto p = s;
-    for (; _seg_cnt < kMaxLen; ++_seg_cnt) {
+    for (;; ++_cnt) {
       const auto a = read_to(p, '{');
       const auto b = read_to(a, '}');
       if (b == end) break;
-      _segs[_seg_cnt] = {u32(a - s), u32(b - s), Spec::from_str(a + 1, b)};
+      if (_cnt < N) {
+        const auto spec = Spec::from_str(a + 1, b);
+        _segs[_cnt] = {u32(a - s), u32(b - s), spec};
+      }
       p = b + 1;
     }
+    if (_cnt != N) throw "fmt::Fmts: placeholder count does not match argument count";
 #endif
   }
 
@@ -142,12 +133,17 @@ struct Fmts {
 struct Args {
   static constexpr u32 kMaxLen = 16U;
   using Func = void (*)(const void* self, Formatter& fmt);
-  const Fmts& _fmts;
+
+  const char* _str;
+  u32 _len;
+  u32 _cnt;
+  const FmtSegment* _segs;
   const Func* _func = nullptr;
   const void* _args[kMaxLen] = {};
 
  public:
-  Args(const Fmts& fmts, const auto&... args);
+  template <class... U>
+  Args(const Fmts<sizeof...(U)>& fmts, const U&... args);
 
  public:
   void fmt(auto& f) const {

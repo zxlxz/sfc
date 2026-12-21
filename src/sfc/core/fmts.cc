@@ -261,6 +261,26 @@ struct RevBuf {
 
 }  // namespace
 
+auto Spec::type(char default_type) const -> char {
+  return _type ? _type : default_type;
+}
+
+auto Spec::align(char default_align) const -> char {
+  return _align ? _align : default_align;
+}
+
+auto Spec::fill(char default_type) const -> char {
+  return _fill ? _fill : default_type;
+}
+
+auto Spec::width() const -> u32 {
+  return _width;
+}
+
+auto Spec::precision(u32 default_prec) const -> u32 {
+  return _point ? _precision : default_prec;
+}
+
 auto Spec::sign(bool is_neg) const -> str::Str {
   if (is_neg) {
     return "-";

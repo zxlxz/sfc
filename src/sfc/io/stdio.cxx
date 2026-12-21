@@ -14,4 +14,11 @@ SFC_TEST(stderr) {
   out.write_str("  stderr test\n");
   out.flush();
 }
+
+SFC_TEST(println) {
+  println("arg0: ");
+  println("arg1: {}", 1);
+  println("arg2: {}, {}", 1, 2);
+}
+
 }  // namespace sfc::io

@@ -153,9 +153,9 @@ class Option : OptionStorage<T> {
   }
 
  public:
-  auto expect(const fmt::Fmts& fmts, const auto&... args) && -> T {
+  auto expect(fmt::Args args) && -> T {
     if (!this->is_some()) {
-      panic::panic_fmt({fmts, args...});
+      panic::panic_fmt(args);
     }
     return mem::move(_val);
   }

@@ -57,23 +57,27 @@ class Stderr::LockGuard {
   void write_str(Str s);
 };
 
-void print(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void print(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   auto out = io::Stdout().lock();
   fmt::write(out, fmts, args...);
 }
 
-void println(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void println(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   auto out = io::Stdout().lock();
   fmt::write(out, fmts, args...);
   out.write_str("\n");
 }
 
-void eprint(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void eprint(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   auto out = io::Stderr().lock();
   fmt::write(out, fmts, args...);
 }
 
-void eprintln(const fmt::Fmts& fmts, const auto&... args) {
+template <class... U>
+void eprintln(const fmt::Fmts<sizeof...(U)>& fmts, const U&... args) {
   auto out = io::Stderr().lock();
   fmt::write(out, fmts, args...);
   out.write_str("\n");
