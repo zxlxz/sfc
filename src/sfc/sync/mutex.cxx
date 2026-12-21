@@ -28,7 +28,7 @@ SFC_TEST(mutex) {
   }
 
   for (auto i = 0U; i < list.len(); ++i) {
-    test::assert_eq(list[i], i);
+    sfc::assert_eq(list[i], i);
   }
 }
 
@@ -37,15 +37,15 @@ SFC_TEST(mutex_try_lock) {
 
   {
     auto guard = mtx.try_lock();
-    test::assert_eq(guard.is_some(), true);
+    sfc::assert_eq(guard.is_some(), true);
   }
 
   {
     auto guard1 = mtx.try_lock();
-    test::assert_eq(guard1.is_some(), true);
+    sfc::assert_eq(guard1.is_some(), true);
 
     auto guard2 = mtx.try_lock();
-    test::assert_eq(guard2.is_some(), false);
+    sfc::assert_eq(guard2.is_some(), false);
   }
 }
 
@@ -73,7 +73,7 @@ SFC_TEST(reentrant_lock) {
   }
 
   for (auto i = 0UL; i < list.len(); ++i) {
-    test::assert_eq(list[i], i);
+    sfc::assert_eq(list[i], i);
   }
 }
 

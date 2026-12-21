@@ -13,14 +13,14 @@ SFC_TEST(s1r1) {
   auto recv_sum = 0U;
   auto sender = [&]() {
     for (auto i = 0U; i < CNT; ++i) {
-      test::assert_eq(chan.send(i), Option<u32>{});
+      sfc::assert_eq(chan.send(i), Option<u32>{});
     }
   };
 
   auto receiver = [&]() {
     for (auto i = 0U; i < CNT; ++i) {
       auto val = chan.recv();
-      test::assert_eq(val, Option{i});
+      sfc::assert_eq(val, Option{i});
       recv_cnt += 1;
       recv_sum += *val;
     }
@@ -32,8 +32,8 @@ SFC_TEST(s1r1) {
     scope.spawn([&]() { receiver(); }).unwrap();
   }
 
-  test::assert_eq(recv_cnt, CNT);
-  test::assert_eq(recv_sum, CNT * (CNT - 1) / 2);
+  sfc::assert_eq(recv_cnt, CNT);
+  sfc::assert_eq(recv_sum, CNT * (CNT - 1) / 2);
 }
 
 SFC_TEST(s1r1_try) {
@@ -42,20 +42,20 @@ SFC_TEST(s1r1_try) {
   // try_recv returns empty when channel is empty
   {
     auto val = chan.try_recv();
-    test::assert_eq(val, Option<u32>{});
+    sfc::assert_eq(val, Option<u32>{});
   }
 
   // try_recv returns value when available
   {
-    test::assert_eq(chan.send(7), Option<u32>{});
+    sfc::assert_eq(chan.send(7), Option<u32>{});
     auto val = chan.try_recv();
-    test::assert_eq(val, Option{7U});
+    sfc::assert_eq(val, Option{7U});
   }
 
   // try_recv returns empty after drain
   {
     auto val = chan.try_recv();
-    test::assert_eq(val, Option<u32>{});
+    sfc::assert_eq(val, Option<u32>{});
   }
 }
 
@@ -67,14 +67,14 @@ SFC_TEST(s2r1) {
   auto recv_sum = 0;
   auto sender = [&](int k) {
     for (auto i = 0; i < CNT; ++i) {
-      test::assert_eq(chan.send(k * i), Option<int>{});
+      sfc::assert_eq(chan.send(k * i), Option<int>{});
     }
   };
 
   auto receiver = [&]() {
     for (auto i = 0; i < 2 * CNT; ++i) {
       auto val = chan.recv();
-      test::assert_eq(val.is_some(), true);
+      sfc::assert_eq(val.is_some(), true);
       recv_cnt += 1;
       recv_sum += *val;
     }
@@ -87,8 +87,8 @@ SFC_TEST(s2r1) {
     scope.spawn([&]() { receiver(); }).unwrap();
   }
 
-  test::assert_eq(recv_cnt, 2 * u32{CNT});
-  test::assert_eq(recv_sum, 0);
+  sfc::assert_eq(recv_cnt, 2 * u32{CNT});
+  sfc::assert_eq(recv_sum, 0);
 }
 
 SFC_TEST(s1r2) {
@@ -99,7 +99,7 @@ SFC_TEST(s1r2) {
   auto recv_sum = Atomic{0U};
   auto sender = [&]() {
     for (auto i = 0U; i < 2 * CNT; ++i) {
-      test::assert_eq(chan.send(1U), Option<u32>{});
+      sfc::assert_eq(chan.send(1U), Option<u32>{});
     }
   };
 
@@ -118,8 +118,8 @@ SFC_TEST(s1r2) {
     scope.spawn([&]() { sender(); }).unwrap();
   }
 
-  test::assert_eq(recv_cnt.load(), 2 * CNT);
-  test::assert_eq(recv_sum.load(), 2 * CNT);
+  sfc::assert_eq(recv_cnt.load(), 2 * CNT);
+  sfc::assert_eq(recv_sum.load(), 2 * CNT);
 }
 
 SFC_TEST(s2r2) {
@@ -130,14 +130,14 @@ SFC_TEST(s2r2) {
   auto recv_sum = Atomic{0};
   auto sender = [&](int k) {
     for (auto i = 0; i < CNT; ++i) {
-      test::assert_eq(chan.send(k * i), Option<int>{});
+      sfc::assert_eq(chan.send(k * i), Option<int>{});
     }
   };
 
   auto receiver = [&]() {
     for (auto i = 0; i < CNT; ++i) {
       auto val = chan.recv();
-      test::assert_eq(val.is_some(), true);
+      sfc::assert_eq(val.is_some(), true);
       recv_cnt.fetch_add(1);
       recv_sum.fetch_add(*val);
     }
@@ -151,8 +151,8 @@ SFC_TEST(s2r2) {
     scope.spawn([&]() { receiver(); }).unwrap();
   }
 
-  test::assert_eq(recv_cnt.load(), 2 * u32{CNT});
-  test::assert_eq(recv_sum.load(), 0);
+  sfc::assert_eq(recv_cnt.load(), 2 * u32{CNT});
+  sfc::assert_eq(recv_sum.load(), 0);
 }
 
 }  // namespace sfc::sync::mpmc

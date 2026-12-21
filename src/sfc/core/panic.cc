@@ -9,7 +9,7 @@ void SourceLoc::fmt(fmt::Formatter& f) const {
   f.write_fmt({"{}:{}", Str::from_cstr(file), line});
 }
 
-void panic_fmt(const fmt::Args& args, const SourceLoc& loc) {
+void panic_fmt(fmt::Args args, SourceLoc loc) {
   constexpr usize kBufSize = 4096;
 
   struct Buf {

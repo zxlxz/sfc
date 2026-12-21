@@ -72,40 +72,40 @@ SFC_TEST(saturating_sub) {
 }
 
 SFC_TEST(fabs) {
-  test::assert_flt_eq(num::fabs(1.0), 1.0);
-  test::assert_flt_eq(num::fabs(-1.0), 1.0);
-  test::assert_flt_eq(num::fabs(0.0), 0.0);
-  test::assert_flt_eq(num::fabs(-0.0), 0.0);
+  sfc::assert_flt_eq(num::fabs(1.0), 1.0);
+  sfc::assert_flt_eq(num::fabs(-1.0), 1.0);
+  sfc::assert_flt_eq(num::fabs(0.0), 0.0);
+  sfc::assert_flt_eq(num::fabs(-0.0), 0.0);
 }
 
 SFC_TEST(ceil) {
-  test::assert_flt_eq(num::ceil(1.0), 1.0);
-  test::assert_flt_eq(num::ceil(1.5), 2.0);
-  test::assert_flt_eq(num::ceil(-1.5), -1.0);
-  test::assert_flt_eq(num::ceil(0.0), 0.0);
-  test::assert_flt_eq(num::ceil(-0.0), 0.0);
+  sfc::assert_flt_eq(num::ceil(1.0), 1.0);
+  sfc::assert_flt_eq(num::ceil(1.5), 2.0);
+  sfc::assert_flt_eq(num::ceil(-1.5), -1.0);
+  sfc::assert_flt_eq(num::ceil(0.0), 0.0);
+  sfc::assert_flt_eq(num::ceil(-0.0), 0.0);
 }
 
 SFC_TEST(floor) {
-  test::assert_flt_eq(num::floor(1.0), 1.0);
-  test::assert_flt_eq(num::floor(1.5), 1.0);
-  test::assert_flt_eq(num::floor(-1.5), -2.0);
-  test::assert_flt_eq(num::floor(0.0), 0.0);
-  test::assert_flt_eq(num::floor(-0.0), 0.0);
+  sfc::assert_flt_eq(num::floor(1.0), 1.0);
+  sfc::assert_flt_eq(num::floor(1.5), 1.0);
+  sfc::assert_flt_eq(num::floor(-1.5), -2.0);
+  sfc::assert_flt_eq(num::floor(0.0), 0.0);
+  sfc::assert_flt_eq(num::floor(-0.0), 0.0);
 }
 
 SFC_TEST(fmin) {
-  test::assert_flt_eq(num::fmin(1.0, 2.0), 1.0);
-  test::assert_flt_eq(num::fmin(2.0, 1.0), 1.0);
-  test::assert_flt_eq(num::fmin(-1.0, 1.0), -1.0);
-  test::assert_flt_eq(num::fmin(0.0, -0.0), -0.0);
+  sfc::assert_flt_eq(num::fmin(1.0, 2.0), 1.0);
+  sfc::assert_flt_eq(num::fmin(2.0, 1.0), 1.0);
+  sfc::assert_flt_eq(num::fmin(-1.0, 1.0), -1.0);
+  sfc::assert_flt_eq(num::fmin(0.0, -0.0), -0.0);
 }
 
 SFC_TEST(fmax) {
-  test::assert_flt_eq(num::fmax(1.0, 2.0), 2.0);
-  test::assert_flt_eq(num::fmax(2.0, 1.0), 2.0);
-  test::assert_flt_eq(num::fmax(-1.0, 1.0), 1.0);
-  test::assert_flt_eq(num::fmax(0.0, -0.0), 0.0);
+  sfc::assert_flt_eq(num::fmax(1.0, 2.0), 2.0);
+  sfc::assert_flt_eq(num::fmax(2.0, 1.0), 2.0);
+  sfc::assert_flt_eq(num::fmax(-1.0, 1.0), 1.0);
+  sfc::assert_flt_eq(num::fmax(0.0, -0.0), 0.0);
 }
 
 }  // namespace sfc::num

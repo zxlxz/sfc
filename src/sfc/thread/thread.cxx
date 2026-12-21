@@ -17,7 +17,7 @@ SFC_TEST(sleep) {
     const auto elapsed_us = elapsed.as_micros();
     io::println("sleep {}ms => {}us", ms, elapsed_us);
 
-    test::assert_ge(elapsed_us, sleep_us);
+    sfc::assert_ge(elapsed_us, sleep_us);
   }
 }
 

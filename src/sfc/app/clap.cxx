@@ -16,12 +16,12 @@ SFC_TEST(clap) {
   const Str args[] = {"--verbose", "--output", "output.txt", "-c=config.yaml", "a.txt", "b.txt"};
   clap.parse(args);
 
-  test::assert_eq(clap.get_flag("help"), Option<bool>{});
-  test::assert_eq(clap.get_flag("verbose"), Option{true});
+  sfc::assert_eq(clap.get_flag("help"), Option<bool>{});
+  sfc::assert_eq(clap.get_flag("verbose"), Option{true});
 
-  test::assert_eq(clap.get("input"), Option{"a.txt;b.txt"});
-  test::assert_eq(clap.get("output"), Option{"output.txt"});
-  test::assert_eq(clap.get("config"), Option{"config.yaml"});
+  sfc::assert_eq(clap.get("input"), Option{"a.txt;b.txt"});
+  sfc::assert_eq(clap.get("output"), Option{"output.txt"});
+  sfc::assert_eq(clap.get("config"), Option{"config.yaml"});
 }
 
 }  // namespace sfc::app

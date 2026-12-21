@@ -15,20 +15,20 @@ SFC_TEST(spawn) {
     (void)scope.spawn([&]() { n2 += 1; });
   }
 
-  test::assert_eq(n1, 1);
-  test::assert_eq(n2, 1);
+  sfc::assert_eq(n1, 1);
+  sfc::assert_eq(n2, 1);
 }
 
 SFC_TEST(join) {
   auto thrd = thread::spawn([] {}).unwrap();
-  test::assert_eq(thrd.join().unwrap(), true);
-  test::assert_eq(thrd.join().unwrap_err(), Error::NotJoinable);
+  sfc::assert_eq(thrd.join().unwrap(), true);
+  sfc::assert_eq(thrd.join().unwrap_err(), Error::NotJoinable);
 }
 
 SFC_TEST(join_panicked) {
   auto thrd = thread::spawn([] { throw 0; }).unwrap();
-  test::assert_eq(thrd.join().unwrap(), false);
-  test::assert_eq(thrd.join().unwrap_err(), Error::NotJoinable);
+  sfc::assert_eq(thrd.join().unwrap(), false);
+  sfc::assert_eq(thrd.join().unwrap_err(), Error::NotJoinable);
 }
 
 SFC_TEST(scope_join) {
@@ -37,11 +37,11 @@ SFC_TEST(scope_join) {
   scope.spawn([&]() { value = 42; }).unwrap();
 
   scope.join().unwrap();
-  test::assert_eq(value, 42);
+  sfc::assert_eq(value, 42);
   scope.join().unwrap();
   scope.spawn([&]() { value = 84; }).unwrap();
   scope.join().unwrap();
-  test::assert_eq(value, 84);
+  sfc::assert_eq(value, 84);
 }
 
 SFC_TEST(scope_join_panicked) {
@@ -51,9 +51,9 @@ SFC_TEST(scope_join_panicked) {
   scope.spawn([&]() { value = false; }).unwrap();
   thread::sleep_ms(1);
 
-  test::assert_eq(scope.join().err(), Option{Error::RuntimeError});
-  test::assert_eq(value, false);
-  test::assert_eq(scope.join().err(), option::None{});
+  sfc::assert_eq(scope.join().err(), Option{Error::RuntimeError});
+  sfc::assert_eq(value, false);
+  sfc::assert_eq(scope.join().err(), option::None{});
 }
 
 SFC_TEST(scope_joins_during_unwind) {
@@ -63,7 +63,7 @@ SFC_TEST(scope_joins_during_unwind) {
     scope.spawn([&]() { value = 42; }).unwrap();
     throw 0;
   } catch (int) {
-    test::assert_eq(value, 42);
+    sfc::assert_eq(value, 42);
   }
 }
 
