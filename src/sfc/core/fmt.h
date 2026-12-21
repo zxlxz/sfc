@@ -156,8 +156,8 @@ struct Formatter::DebugStruct : Block {
 Args::Args(const Fmts& fmts, const auto&... args) : _fmts{fmts}, _args{&args...} {
   static_assert(sizeof...(args) <= kMaxLen, "fmt::Args: too many arguments, should(<= 16)");
   if constexpr (sizeof...(args) > 0) {
-    [[maybe_unused]] const auto f = []<class Self>(const Self&) -> Func {
-      return [](const void* p, Formatter& f) { Display::fmt(*(Self*)p, f); };
+    [[maybe_unused]] const auto f = []<class U>(const U&) -> Func {
+      return [](const void* p, Formatter& f) { Display::fmt(*(const U*)p, f); };
     };
     static const Func kFuncList[] = {f(args)...};
     _func = kFuncList;

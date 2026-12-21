@@ -216,28 +216,40 @@ void Formatter::DebugStruct::key(Str key) {
 }
 
 void Formatter::write_fmt(const Args& args) {
-  const auto& fmts = args._fmts;
-  auto get_fill = [&](u32 idx) -> Str {
-    const auto start = idx == 0 ? 0U : fmts._segs[idx - 1].end + 1;
-    const auto end = idx == fmts._seg_cnt ? fmts._str_len : fmts._segs[idx].start;
-    return Str{fmts._str + start, end - start};
+  struct XArg {
+    Spec _spec;
+    const void* _val;
+    void (*_fmt)(const void*, Formatter&);
+
+    void fmt(Formatter& f) const {
+      if (_val == nullptr) return;
+      const auto old_spec = f._spec;
+      f._spec = _spec;
+      _fmt(_val, f);
+      f._spec = old_spec;
+    }
   };
 
-  for (u32 i = 0; i < fmts._seg_cnt; ++i) {
-    const auto fill = get_fill(i);
-    const auto spec = fmts._segs[i].spec;
+  const auto pats = Str{args._fmts._str, args._fmts._str_len};
+  const auto segs = Slice{args._fmts._segs, args._fmts._seg_cnt};
+  const auto vals = Slice{args._args, args._fmts._seg_cnt};
+  const auto fmts = Slice{args._func, args._fmts._seg_cnt};
 
+  auto get_fill = [&](u32 idx) -> Str {
+    const auto start = idx == 0 ? 0U : segs[idx - 1].end + 1;
+    const auto end = idx == segs._len ? pats._len : segs[idx].start;
+    return Str{pats._ptr + start, end - start};
+  };
+
+  for (u32 i = 0; i < segs._len; ++i) {
+    const auto fill = get_fill(i);
     this->write_str(fill);
 
-    const auto xarg = args._args[i];
-    const auto xfmt = args._func[i];
-    const auto old_spec = this->_spec;
-    this->_spec = spec;
-    xfmt(xarg, *this);
-    this->_spec = old_spec;
+    const auto xarg = XArg{segs[i].spec, vals[i], fmts[i]};
+    xarg.fmt(*this);
   }
 
-  const auto last_fill = get_fill(fmts._seg_cnt);
+  const auto last_fill = get_fill(segs._len);
   this->write_str(last_fill);
 }
 
