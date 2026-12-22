@@ -35,8 +35,12 @@ class RawBuf {
   }
 
   static auto with_capacity(usize capacity, A a = {}) -> RawBuf {
+    static constexpr usize kMaxCap = num::max_value<usize>() / sizeof(T);
     if (capacity == 0) {
       return RawBuf{nullptr, 0, a};
+    }
+    if (capacity >= kMaxCap) {
+      panic::panic_fmt({"RawBuf::with_capacity(capacity={}): capacity overflow", capacity});
     }
 
     const auto p = (T*)a.allocate(Layout::array<T>(capacity));

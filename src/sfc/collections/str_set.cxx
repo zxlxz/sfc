@@ -87,6 +87,25 @@ SFC_TEST(search_prefix) {
   sfc::assert_eq(set.search(Str{"ab"}), Option{1U});
 }
 
+SFC_TEST(search_word_boundary_prefix) {
+  auto set = StrSet::new_();
+  set.insert("abcdefghX");
+
+  sfc::assert_eq(set.search("abcdefgh"), Option<u32>{});
+}
+
+SFC_TEST(insert_after_move) {
+  auto src = StrSet::new_();
+  src.insert("abcdefghX");
+  auto dst = StrSet{mem::move(src)};
+  sfc::assert_eq(dst.insert("second").idx, 1U);
+  sfc::assert_eq(src.insert("other").idx, 0U);
+
+  src = mem::move(dst);
+  sfc::assert_eq(src.insert("third").idx, 2U);
+  sfc::assert_eq(dst.insert("next").idx, 1U);
+}
+
 SFC_TEST(iter) {
   auto set = StrSet::new_();
   sfc::assert_eq(set.iter().next(), Option<Str>{});

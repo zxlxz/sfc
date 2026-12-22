@@ -4,12 +4,20 @@
 
 namespace sfc::collections {
 
+struct BStr;
+struct BsIter;
+
 class StrSet {
-  struct V16B;
-  List<V16B> _buf;
+  static constexpr usize N = sizeof(u64);
+  // 1. _buf's memory contains list of strings.
+  // 2. each str, will tail `0`, padding with 0 to fit `kAlignSize` bytes
+  // 2. _buf can convert to Block, to fast search.
+  List<u64> _buf;
+  usize _cnt;
+
+  StrSet(List<u64> buf, usize cnt) noexcept;
 
  public:
-  explicit StrSet(List<V16B> buf) noexcept;
   ~StrSet();
   StrSet(StrSet&&) noexcept;
   StrSet& operator=(StrSet&&) noexcept;
@@ -34,7 +42,7 @@ class StrSet {
 };
 
 struct StrSet::Iter : iter::Iterator<Str> {
-  Slice<const V16B> _buf;
+  Slice<const u64> _buf;
 
  public:
   auto next() -> Option<Str>;
