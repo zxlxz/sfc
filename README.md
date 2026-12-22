@@ -387,7 +387,7 @@ Please avoid large refactors without prior discussion (issue first).
 
 ## ❓ FAQ
 
-**Q: Why GPLv3?**
+**Q: Why LGPL-3.0 ?**
 Alignment with strong copyleft for foundational correctness; future dual-licensing may be discussed.
 
 **Q: Can I use this in production today?**
@@ -430,7 +430,7 @@ Where raw pointers or unsafe casts are required, they’re isolated and document
 
 ## 📜 License
 
-Distributed under GPL v3 – see [LICENSE](LICENSE). For commercial or alternative licensing discussions, open an issue.
+Distributed under LGPL-3.0 – see [LICENSE](LICENSE). For commercial or alternative licensing discussions, open an issue.
 
 ---
 
