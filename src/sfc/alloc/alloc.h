@@ -30,21 +30,6 @@ struct FixedBuf {
   bool is_last_allocation(void* ptr, Layout layout) const;
 };
 
-template <class A>
-class Arena {
-  [[maybe_unused]] A _allocator;
-
- public:
-  explicit Arena(A allocator = {}) : _allocator{mem::move(allocator)} {}
-
-  void* allocate(Layout layout);
-  void* allocate_zeroed(Layout layout);
-  void deallocate(void* ptr, Layout layout);
-
-  void* grow(void* ptr, Layout layout, usize new_size);
-  void* shrink(void* ptr, Layout layout, usize new_size);
-};
-
 using Global = System;
 
 }  // namespace sfc::alloc
