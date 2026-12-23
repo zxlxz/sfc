@@ -7,35 +7,22 @@ SFC_TEST(insert_search) {
   auto set = StrSet::new_();
 
   // empty set
-  sfc::assert_eq(set.search(Str{"a"}), Option<u32>{});
+  sfc::assert_eq(set.search(Str{"a"}), Option<usize>{});
 
-  const auto a = set.insert(Str{"a"});
-  sfc::assert_eq(a.idx, 0U);
-  sfc::assert_eq(a.inserted, true);
-
-  const auto b = set.insert(Str{"bb"});
-  sfc::assert_eq(b.idx, 1U);
-  sfc::assert_eq(b.inserted, true);
-
-  const auto c = set.insert(Str{"ccc"});
-  sfc::assert_eq(c.idx, 2U);
-  sfc::assert_eq(c.inserted, true);
-
-  const auto d = set.insert({});
-  sfc::assert_eq(d.idx, 3U);
-  sfc::assert_eq(d.inserted, true);
+  sfc::assert_eq(set.insert(Str{"a"}), Option<usize>{});
+  sfc::assert_eq(set.insert(Str{"bb"}), Option<usize>{});
+  sfc::assert_eq(set.insert(Str{"ccc"}), Option<usize>{});
+  sfc::assert_eq(set.insert({}), Option<usize>{});
 
   // duplicate insert
-  const auto a2 = set.insert(Str{"a"});
-  sfc::assert_eq(a2.idx, 0U);
-  sfc::assert_eq(a2.inserted, false);
+  sfc::assert_eq(set.insert(Str{"a"}), Option<usize>{0});
 
   // search
-  sfc::assert_eq(set.search(Str{"a"}), Option{0U});
-  sfc::assert_eq(set.search(Str{"bb"}), Option{1U});
-  sfc::assert_eq(set.search(Str{"ccc"}), Option{2U});
-  sfc::assert_eq(set.search(Str{}), Option{3U});
-  sfc::assert_eq(set.search(Str{"dddd"}), Option<u32>{});
+  sfc::assert_eq(set.search(Str{"a"}), Option<usize>{0});
+  sfc::assert_eq(set.search(Str{"bb"}), Option<usize>{1});
+  sfc::assert_eq(set.search(Str{"ccc"}), Option<usize>{2});
+  sfc::assert_eq(set.search(Str{}), Option<usize>{3});
+  sfc::assert_eq(set.search(Str{"dddd"}), Option<usize>{});
 }
 
 SFC_TEST(long_str) {
@@ -45,28 +32,19 @@ SFC_TEST(long_str) {
   const auto s2 = Str{"aaaaaaaaaaaaaaaa"};   // 16byte
   const auto s3 = Str{"aaaaaaaaaaaaaaa"};    // 15byte
 
-  const auto r1 = set.insert(s1);
-  const auto r2 = set.insert(s2);
-  const auto r3 = set.insert(s3);
-  sfc::assert_eq(r1.inserted, true);
-  sfc::assert_eq(r2.inserted, true);
-  sfc::assert_eq(r3.inserted, true);
+  sfc::assert_eq(set.insert(s1), Option<usize>{});
+  sfc::assert_eq(set.insert(s2), Option<usize>{});
+  sfc::assert_eq(set.insert(s3), Option<usize>{});
 
-  sfc::assert_ne(r1.idx, r2.idx);
-  sfc::assert_ne(r1.idx, r3.idx);
-  sfc::assert_ne(r2.idx, r3.idx);
+  sfc::assert_eq(set.search(s1), Option<usize>{0});
+  sfc::assert_eq(set.search(s2), Option<usize>{1});
+  sfc::assert_eq(set.search(s3), Option<usize>{2});
 
-  sfc::assert_eq(set.search(s1), Option{r1.idx});
-  sfc::assert_eq(set.search(s2), Option{r2.idx});
-  sfc::assert_eq(set.search(s3), Option{r3.idx});
-
-  sfc::assert_eq(set.search(Str{"0123456789abcde"}), Option<u32>{});
-  sfc::assert_eq(set.search(Str{"0123456789abcdefX"}), Option<u32>{});
+  sfc::assert_eq(set.search(Str{"0123456789abcde"}), Option<usize>{});
+  sfc::assert_eq(set.search(Str{"0123456789abcdefX"}), Option<usize>{});
 
   // duplicates
-  const auto s3_again = set.insert(s3);
-  sfc::assert_eq(s3_again.idx, r3.idx);
-  sfc::assert_eq(s3_again.inserted, false);
+  sfc::assert_eq(set.insert(s3), Option<usize>{2});
 }
 
 SFC_TEST(search_prefix) {
@@ -76,34 +54,38 @@ SFC_TEST(search_prefix) {
   set.insert(Str{"ab"});
 
   // prefix of a longer key must not match
-  sfc::assert_eq(set.search(Str{"abc"}), Option<u32>{});
-  sfc::assert_eq(set.search(Str{"abcd"}), Option<u32>{});
-  sfc::assert_eq(set.search(Str{"abcde"}), Option<u32>{});
+  sfc::assert_eq(set.search(Str{"abc"}), Option<usize>{});
+  sfc::assert_eq(set.search(Str{"abcd"}), Option<usize>{});
+  sfc::assert_eq(set.search(Str{"abcde"}), Option<usize>{});
 
   // longer key must not match a shorter one
-  sfc::assert_eq(set.search(Str{"a"}), Option<u32>{});
+  sfc::assert_eq(set.search(Str{"a"}), Option<usize>{});
 
-  sfc::assert_eq(set.search(Str{"abcdef"}), Option{0U});
-  sfc::assert_eq(set.search(Str{"ab"}), Option{1U});
+  sfc::assert_eq(set.search(Str{"abcdef"}), Option<usize>{0});
+  sfc::assert_eq(set.search(Str{"ab"}), Option<usize>{1});
 }
 
 SFC_TEST(search_word_boundary_prefix) {
   auto set = StrSet::new_();
   set.insert("abcdefghX");
 
-  sfc::assert_eq(set.search("abcdefgh"), Option<u32>{});
+  sfc::assert_eq(set.search("abcdefgh"), Option<usize>{});
 }
 
 SFC_TEST(insert_after_move) {
   auto src = StrSet::new_();
   src.insert("abcdefghX");
   auto dst = StrSet{mem::move(src)};
-  sfc::assert_eq(dst.insert("second").idx, 1U);
-  sfc::assert_eq(src.insert("other").idx, 0U);
+  sfc::assert_eq(dst.insert("second"), Option<usize>{});
+  sfc::assert_eq(dst.search("second"), Option<usize>{1});
+  sfc::assert_eq(src.insert("other"), Option<usize>{});
+  sfc::assert_eq(src.search("other"), Option<usize>{0});
 
   src = mem::move(dst);
-  sfc::assert_eq(src.insert("third").idx, 2U);
-  sfc::assert_eq(dst.insert("next").idx, 1U);
+  sfc::assert_eq(src.insert("third"), Option<usize>{});
+  sfc::assert_eq(src.search("third"), Option<usize>{2});
+  sfc::assert_eq(dst.insert("next"), Option<usize>{});
+  sfc::assert_eq(dst.search("next"), Option<usize>{1});
 }
 
 SFC_TEST(iter) {

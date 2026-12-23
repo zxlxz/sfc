@@ -46,8 +46,8 @@ class StrMap {
   }
 
   auto try_insert(Str key, T val) -> Option<T> {
-    const auto [uid, inserted] = _keys.insert(key);
-    if (!inserted) {  // not inserted, key already exists
+    if (auto pos = _keys.insert(key)) {
+      // key already exists, return val back to caller
       return mem::move(val);
     }
 
@@ -57,9 +57,9 @@ class StrMap {
   }
 
   auto insert(Str key, T val) -> Option<T> {
-    const auto [uid, inserted] = _keys.insert(key);
-    if (!inserted) {  // not inserted, key already exists
-      auto& dst = _vals[uid];
+    if (auto pos = _keys.insert(key)) {
+      auto& dst = _vals[*pos];
+      // key already exists, replace the value and return the old value
       return mem::replace(dst, mem::move(val));
     }
 

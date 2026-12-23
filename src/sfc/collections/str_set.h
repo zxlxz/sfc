@@ -4,18 +4,13 @@
 
 namespace sfc::collections {
 
-struct BStr;
-struct BsIter;
-
 class StrSet {
-  static constexpr usize N = sizeof(u64);
-  // 1. _buf's memory contains list of strings.
-  // 2. each str, will tail `0`, padding with 0 to fit `kAlignSize` bytes
-  // 2. _buf can convert to Block, to fast search.
-  List<u64> _buf;
+  using Block = u64;
+
+  List<char> _buf;
   usize _cnt;
 
-  StrSet(List<u64> buf, usize cnt) noexcept;
+  StrSet(List<char> buf, usize cnt) noexcept;
 
  public:
   ~StrSet();
@@ -26,25 +21,26 @@ class StrSet {
   static auto with_capacity(usize capacity) -> StrSet;
 
  public:
+  auto len() const -> usize;
+
   void reserve(usize add_cnt);
 
-  auto search(Str s) const -> Option<u32>;
+  struct Searcher;
+  auto search(Str s) const -> Option<usize>;
 
-  struct InsertResult {
-    u32 idx;
-    bool inserted;
-  };
-  auto insert(Str s) -> InsertResult;
+  auto insert(Str s) -> Option<usize>;
 
  public:
+  struct BStr;
   struct Iter;
   auto iter() const -> Iter;
 };
 
 struct StrSet::Iter : iter::Iterator<Str> {
-  Slice<const u64> _buf;
+  Slice<const char> _buf;
 
  public:
+  auto next_blk() -> BStr;
   auto next() -> Option<Str>;
 };
 

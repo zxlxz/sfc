@@ -125,6 +125,12 @@ constexpr auto saturating_sub(U a, U b) -> U {
   return a < b ? U{0} : a - b;
 }
 
+template <trait::uint_ U>
+constexpr auto saturating_mul(U a, U b) -> U {
+  constexpr U kMax = num::max_value<U>();
+  return a == 0 || b == 0 ? U{0} : a > kMax / b ? kMax : a * b;
+}
+
 template <trait::flt_ T>
 auto fabs(T val) -> T {
   if constexpr (trait::same_<T, f64>) return __builtin_fabs(val);
