@@ -49,4 +49,29 @@ SFC_TEST(pretty_struct) {
   sfc::assert_eq(format("{#}", s), Str{text});
 }
 
+struct CountWriter {
+  usize len = 0;
+
+ public:
+  void write_str(Str s) {
+    len += s._len;
+  }
+};
+
+SFC_TEST(write_string) {
+  auto out = string::String::new_();
+  fmt::write(out, "{}-{}", 1, "b");
+  sfc::assert_eq(out, "1-b");
+
+  // write appends, it does not clear the buffer
+  fmt::writeln(out, "{:03}", 7);
+  sfc::assert_eq(out, "1-b007\n");
+}
+
+SFC_TEST(write_custom_writer) {
+  auto out = CountWriter{};
+  fmt::write(out, "{}:{}", 12, "ab");
+  sfc::assert_eq(out.len, 5U);
+}
+
 }  // namespace sfc::fmt
