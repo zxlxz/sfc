@@ -10,3 +10,6 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib)
 
 # src
 add_subdirectory(src)
+
+# perf
+add_subdirectory(perf)
