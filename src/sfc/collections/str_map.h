@@ -45,8 +45,10 @@ class StrMap {
     return _vals[*uid];
   }
 
+  // Returns `val` back to the caller if the key already exists. Panics if the key is too long.
   auto try_insert(Str key, T val) -> Option<T> {
-    if (auto pos = _keys.insert(key)) {
+    const auto uid = _keys.insert(key);
+    if (uid < _vals.len()) {
       // key already exists, return val back to caller
       return mem::move(val);
     }
@@ -56,11 +58,12 @@ class StrMap {
     return None{};
   }
 
+  // Returns the old value if the key already exists. Panics if the key is too long.
   auto insert(Str key, T val) -> Option<T> {
-    if (auto pos = _keys.insert(key)) {
-      auto& dst = _vals[*pos];
+    const auto uid = _keys.insert(key);
+    if (uid < _vals.len()) {
       // key already exists, replace the value and return the old value
-      return mem::replace(dst, mem::move(val));
+      return mem::replace(_vals[uid], mem::move(val));
     }
 
     _vals.reserve(1);

@@ -2,65 +2,69 @@
 
 namespace sfc::collections {
 
-struct StrSet::BStr {
-  static constexpr usize N = sizeof(u64);
-  const Block* _blk;
-  usize _cnt;
+namespace {
+
+// FNV-1a (32-bit), keeping only the low byte.
+auto str_hash(Str s) -> u8 {
+  auto h = u32{2166136261U};
+  for (usize i = 0; i < s._len; ++i) {
+    h ^= u8(s._ptr[i]);
+    h *= 16777619U;
+  }
+  return u8(h & 0xFF);
+}
+
+// View of one block in the table; `data` points into the table buffer.
+struct StrBlk {
+  static constexpr usize kHeadLen = 2;  // u8 len, u8 hash
+
+  u8 len;
+  u8 hash;
+  const u8* data;
 
  public:
-  operator bool() const noexcept {
-    return _cnt != 0;
+  static auto from_raw(const u8* p) -> StrBlk {
+    return StrBlk{u8(p[0]), u8(p[1]), p + kHeadLen};
   }
 
-  // `str_len` is not a constant-time operation;
-  // it scans the tail of the string to find the null terminator.
-  auto str_len() const -> usize {
-    if (_cnt == 0) {
-      return 0;
-    }
-
-    auto blk_len = [](Block blk) -> usize {
-      auto pb = (const u8*)&blk;
-      auto cnt = usize{0};
-      while (cnt < sizeof(Block) && pb[cnt] != 0) {
-        ++cnt;
-      }
-      return cnt;
-    };
-
-    const auto tail_len = blk_len(_blk[_cnt - 1]);
-    return (_cnt - 1) * sizeof(Block) + tail_len;
+  static auto from_str(Str s) -> StrBlk {
+    const auto n = u8(s._len);
+    const auto h = str_hash(s);
+    return StrBlk{n, h, (const u8*)s._ptr};
   }
 
-  auto as_str() const noexcept -> Str {
-    const auto n = this->str_len();
-    return {(const char*)_blk, n};
+ public:
+  auto size() const -> usize {
+    const auto n = sizeof(len) + sizeof(hash) + usize(len);
+    return n + (n & 0x1);
   }
 
-  auto match(Block head, Str body) const -> bool {
-    if (_cnt == 0) {
+  auto as_str() const -> Str {
+    return Str{(const char*)data, len};
+  }
+
+  auto operator==(const StrBlk& other) const -> bool {
+    if (hash != other.hash || len != other.len) {
       return false;
     }
+    return len == 0 || __builtin_memcmp(data, other.data, len) == 0;
+  }
 
-    // 1. test first
-    if (_blk[0] != head) {
-      return false;
+  void fill(u8* dst) const {
+    dst[0] = len;
+    dst[1] = hash;
+    if (len > 0) {
+      __builtin_memcpy(dst + kHeadLen, data, len);
     }
-
-    // 2. test length
-    const auto str_len = this->str_len();
-    if (str_len != body._len) {
-      return false;
+    if (len & 1) {
+      dst[kHeadLen + len] = 0;
     }
-
-    // 3. whole string comparison
-    const auto a = (const char*)_blk;
-    const auto b = body._ptr;
-    return __builtin_memcmp(a, b, str_len) == 0;
   }
 };
 
-StrSet::StrSet(List<char> buf, usize cnt) noexcept : _buf{mem::move(buf)}, _cnt{cnt} {}
+}  // namespace
+
+StrSet::StrSet(List<u8> buf, usize cnt) noexcept : _buf{mem::move(buf)}, _cnt{cnt} {}
 
 StrSet::~StrSet() = default;
 
@@ -73,7 +77,7 @@ StrSet& StrSet::operator=(StrSet&& other) noexcept {
 }
 
 auto StrSet::new_() -> StrSet {
-  return StrSet{List<char>{}, 0};
+  return StrSet{List<u8>{}, 0};
 }
 
 auto StrSet::len() const -> usize {
@@ -81,98 +85,71 @@ auto StrSet::len() const -> usize {
 }
 
 auto StrSet::with_capacity(usize capacity) -> StrSet {
-  constexpr usize kMeanStrLen = 16U;
-  const auto buf_cap = num::saturating_mul(capacity, kMeanStrLen);
-  return StrSet{List<char>::with_capacity(buf_cap), 0};
+  const auto buf_cap = num::saturating_mul(capacity, kAvgLen);
+  return StrSet{List<u8>::with_capacity(buf_cap), 0};
 }
 
 void StrSet::reserve(usize add_cnt) {
-  if (add_cnt == 0) {
-    return;
-  }
-  if (add_cnt >= num::max_value<u32>()) {
-    panic::panic_fmt({"StrSet::reserve: add_cnt(={}) overflow", add_cnt});
-  }
-
-  const auto blk_cnt = add_cnt * 2 + 1;
-  _buf.reserve(blk_cnt);
+  const auto buf_add = num::saturating_mul(add_cnt, kAvgLen);
+  _buf.reserve(buf_add);
 }
 
 auto StrSet::search(Str s) const -> Option<usize> {
-  auto head = Block{0};
-  auto body = s;
-  if (s._len > 0) {
-    __builtin_memcpy(&head, s._ptr, cmp::min(sizeof(Block), s._len));
+  if (s._len > kMaxLen) {
+    return {};
   }
 
-  auto idx = usize{0};
+  const auto sblk = StrBlk::from_str(s);
+  const auto* base = _buf.as_ptr();
+  const auto total = _buf.len();
 
-  auto iter = this->iter();
-  while (auto bstr = iter.next_blk()) {
-    if (bstr.match(head, body)) {
+  auto off = usize{0};
+  auto idx = usize{0};
+  while (off < total) {
+    const auto blk = StrBlk::from_raw(base + off);
+    if (blk == sblk) {
       return idx;
     }
-    ++idx;
+    off += blk.size();
+    idx += 1;
   }
 
   return {};
 }
 
-auto StrSet::insert(Str s) -> Option<usize> {
+auto StrSet::insert(Str s) -> usize {
+  if (s._len > kMaxLen) {
+    panic::panic_fmt({"StrSet::insert: key.len(={}) exceeds max len(={})", s._len, kMaxLen});
+  }
   if (const auto pos = this->search(s)) {
-    return pos;
+    return *pos;
   }
 
-  const auto aligned_size = __builtin_align_up(s._len + 1, sizeof(Block));
-  const auto padding_size = aligned_size - s._len;
-  _buf.reserve(aligned_size);
+  const auto blk = StrBlk::from_str(s);
+  const auto size = blk.size();
+  _buf.reserve(size);
+  blk.fill(_buf.as_mut_ptr() + _buf.len());
+  _buf.set_len(_buf.len() + size);
 
-  const auto tail = _buf.as_mut_ptr() + _buf.len();
-  if (s._len > 0) {
-    __builtin_memcpy(tail, s._ptr, s._len);
-  }
-  __builtin_memset(tail + s._len, 0, padding_size);
-  _buf.set_len(_buf.len() + aligned_size);
-
+  const auto uid = _cnt;
   _cnt += 1;
-  return {};
+  return uid;
 }
 
 auto StrSet::iter() const -> Iter {
   return Iter{{}, _buf.as_slice()};
 }
 
-auto StrSet::Iter::next_blk() -> BStr {
-  const auto blks = Slice{(const Block*)_buf._ptr, _buf._len / sizeof(Block)};
-
-  if (blks._len == 0) {
-    return {nullptr, 0};
-  }
-
-  auto is_tail_blk = [](Block blk) -> bool {
-    auto pb = (const u8*)&blk;
-    return pb[sizeof(Block) - 1] == 0;
-  };
-
-  auto cnt = usize{1};
-  for (; cnt < blks._len; cnt++) {
-    if (is_tail_blk(blks[cnt - 1])) {
-      break;
-    }
-  }
-
-  auto [s0, ss] = blks.split_at(cnt);
-  _buf = Slice{(const char*)ss._ptr, ss._len * sizeof(Block)};
-
-  return BStr{s0._ptr, s0._len};
-}
-
 auto StrSet::Iter::next() -> Option<Str> {
-  const auto blk_str = this->next_blk();
-  if (!blk_str) {
-    return None{};
+  if (_buf._len == 0) {
+    return {};
   }
-  return blk_str.as_str();
+
+  const auto blk = StrBlk::from_raw(_buf._ptr);
+  const auto size = blk.size();
+
+  _buf = Slice{_buf._ptr + size, _buf._len - size};
+  return blk.as_str();
 }
 
 }  // namespace sfc::collections

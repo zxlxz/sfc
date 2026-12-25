@@ -9,13 +9,13 @@ SFC_TEST(insert_search) {
   // empty set
   sfc::assert_eq(set.search(Str{"a"}), Option<usize>{});
 
-  sfc::assert_eq(set.insert(Str{"a"}), Option<usize>{});
-  sfc::assert_eq(set.insert(Str{"bb"}), Option<usize>{});
-  sfc::assert_eq(set.insert(Str{"ccc"}), Option<usize>{});
-  sfc::assert_eq(set.insert({}), Option<usize>{});
+  sfc::assert_eq(set.insert(Str{"a"}), usize{0});
+  sfc::assert_eq(set.insert(Str{"bb"}), usize{1});
+  sfc::assert_eq(set.insert(Str{"ccc"}), usize{2});
+  sfc::assert_eq(set.insert({}), usize{3});
 
   // duplicate insert
-  sfc::assert_eq(set.insert(Str{"a"}), Option<usize>{0});
+  sfc::assert_eq(set.insert(Str{"a"}), usize{0});
 
   // search
   sfc::assert_eq(set.search(Str{"a"}), Option<usize>{0});
@@ -32,9 +32,9 @@ SFC_TEST(long_str) {
   const auto s2 = Str{"aaaaaaaaaaaaaaaa"};   // 16byte
   const auto s3 = Str{"aaaaaaaaaaaaaaa"};    // 15byte
 
-  sfc::assert_eq(set.insert(s1), Option<usize>{});
-  sfc::assert_eq(set.insert(s2), Option<usize>{});
-  sfc::assert_eq(set.insert(s3), Option<usize>{});
+  sfc::assert_eq(set.insert(s1), usize{0});
+  sfc::assert_eq(set.insert(s2), usize{1});
+  sfc::assert_eq(set.insert(s3), usize{2});
 
   sfc::assert_eq(set.search(s1), Option<usize>{0});
   sfc::assert_eq(set.search(s2), Option<usize>{1});
@@ -44,7 +44,7 @@ SFC_TEST(long_str) {
   sfc::assert_eq(set.search(Str{"0123456789abcdefX"}), Option<usize>{});
 
   // duplicates
-  sfc::assert_eq(set.insert(s3), Option<usize>{2});
+  sfc::assert_eq(set.insert(s3), usize{2});
 }
 
 SFC_TEST(search_prefix) {
@@ -76,15 +76,15 @@ SFC_TEST(insert_after_move) {
   auto src = StrSet::new_();
   src.insert("abcdefghX");
   auto dst = StrSet{mem::move(src)};
-  sfc::assert_eq(dst.insert("second"), Option<usize>{});
+  sfc::assert_eq(dst.insert("second"), usize{1});
   sfc::assert_eq(dst.search("second"), Option<usize>{1});
-  sfc::assert_eq(src.insert("other"), Option<usize>{});
+  sfc::assert_eq(src.insert("other"), usize{0});
   sfc::assert_eq(src.search("other"), Option<usize>{0});
 
   src = mem::move(dst);
-  sfc::assert_eq(src.insert("third"), Option<usize>{});
+  sfc::assert_eq(src.insert("third"), usize{2});
   sfc::assert_eq(src.search("third"), Option<usize>{2});
-  sfc::assert_eq(dst.insert("next"), Option<usize>{});
+  sfc::assert_eq(dst.insert("next"), usize{1});
   sfc::assert_eq(dst.search("next"), Option<usize>{1});
 }
 
@@ -111,5 +111,6 @@ SFC_TEST(iter) {
     idx += 1;
   });
 }
+
 
 }  // namespace sfc::collections::str_set

@@ -1,4 +1,5 @@
 #include "sfc/test.h"
+#include "sfc/alloc.h"
 #include "sfc/collections/str_map.h"
 
 namespace sfc::collections::str_map {
@@ -69,6 +70,36 @@ SFC_TEST(iter) {
     sfc::assert_eq(kv._1, items[idx]._1);
     ++idx;
   });
+}
+
+SFC_TEST(grow_many) {
+  constexpr auto kN = 1000;
+  auto map = StrMap<int>::new_();
+  for (int i = 0; i < kN; ++i) {
+    // keys longer than one 8-byte block, sharing a common prefix
+    const auto key = string::format("key_{}", i);
+    sfc::assert_eq(map.insert(key.as_str(), i), Option<int>{});
+  }
+  sfc::assert_eq(map.len(), usize{kN});
+
+  for (int i = 0; i < kN; ++i) {
+    const auto key = string::format("key_{}", i);
+    sfc::assert_eq(map.get(key.as_str()), Option{i});
+  }
+  sfc::assert_eq(map.get(Str{"key_1000"}), Option<const int&>{});
+}
+
+SFC_TEST(empty_and_prefix_keys) {
+  auto map = StrMap<int>::new_();
+  map.insert(Str{}, 0);
+  map.insert(Str{"abcdefgh"}, 1);
+  map.insert(Str{"abcdefghi"}, 2);
+
+  sfc::assert_eq(map.len(), 3U);
+  sfc::assert_eq(map.get(Str{}), Option{0});
+  sfc::assert_eq(map.get(Str{"abcdefgh"}), Option{1});
+  sfc::assert_eq(map.get(Str{"abcdefghi"}), Option{2});
+  sfc::assert_eq(map.get(Str{"abcdef"}), Option<const int&>{});
 }
 
 }  // namespace sfc::collections::str_map

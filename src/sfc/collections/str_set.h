@@ -5,12 +5,13 @@
 namespace sfc::collections {
 
 class StrSet {
-  using Block = u64;
+  static constexpr usize kAvgLen = 16U;
+  static constexpr usize kMaxLen = 255;
 
-  List<char> _buf;
+  List<u8> _buf;
   usize _cnt;
 
-  StrSet(List<char> buf, usize cnt) noexcept;
+  StrSet(List<u8> buf, usize cnt) noexcept;
 
  public:
   ~StrSet();
@@ -25,22 +26,22 @@ class StrSet {
 
   void reserve(usize add_cnt);
 
-  struct Searcher;
+  // Returns the uid of `s` if it is present.
   auto search(Str s) const -> Option<usize>;
 
-  auto insert(Str s) -> Option<usize>;
+  // Returns the uid of `s`, inserting it if absent.
+  // Panics if `s` is longer than `kMaxLen`.
+  auto insert(Str s) -> usize;
 
  public:
-  struct BStr;
   struct Iter;
   auto iter() const -> Iter;
 };
 
 struct StrSet::Iter : iter::Iterator<Str> {
-  Slice<const char> _buf;
+  Slice<const u8> _buf;
 
  public:
-  auto next_blk() -> BStr;
   auto next() -> Option<Str>;
 };
 
